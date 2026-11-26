@@ -6,6 +6,8 @@ Claude Code 接手整个网站的开发和维护。用中文与站长沟通，�
 
 ## 首次接手
 
+在 Claude 桌面版的 Code 中选择本地环境“我的个人网站”。维护当前 V3 时，在发送新会话的第一条任务前取消勾选“工作树”。已有独立工作树的会话可用 `git worktree list --porcelain` 定位 `main` 的原目录，在那里核对资产、编辑和测试。
+
 1. 在用户指定的原工作目录执行 `git status --short --branch`。根目录 `.codex/PROJECT_MEMORY.md` 顶部是交接状态。`task_plan.md` 和 `notes.md` 保存实施过程，旧发布清单按其日期理解。
 2. 核对 `src/data/profile.ts` 中的活动模型地址，并检查对应的 `public/models/` 文件和 `assets/avatar/` 中的 Blender 源文件。交接时 V3 功能包含未提交文件，新克隆和单独的 Git 工作树可能缺少它们。
 3. 按任务选择入口。页面和交互见 `src/pages/`、`src/components/`、`src/scripts/`，内容与数据约束见 `src/content/`、`src/content.config.ts`，产品与视觉约定见 `PRODUCT.md`、`DESIGN.md`。人物模型的编辑与导出步骤见 `assets/avatar/README.md`。
