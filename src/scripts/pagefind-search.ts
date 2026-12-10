@@ -1,4 +1,4 @@
-type FilterName = "type" | "domain" | "tag";
+type FilterName = "type" | "topic" | "tag";
 
 interface PagefindItemData {
   url: string;
@@ -76,10 +76,7 @@ function appendSafeHighlight(container: HTMLElement, source: string): void {
     }
     if (!token) continue;
     if (highlighted) {
-      const mark = createElement(
-        "mark",
-        "rounded-sm bg-blue-100 px-0.5 text-inherit dark:bg-blue-900/60",
-      );
+      const mark = createElement("mark", "search-mark");
       mark.textContent = token;
       container.append(mark);
     } else {
@@ -134,7 +131,7 @@ class PagefindSearchController {
   private readonly status: HTMLElement;
   private readonly clearButton: HTMLButtonElement;
   private readonly filters: HTMLSelectElement[];
-  private readonly domainLabels: Record<string, string>;
+  private readonly topicLabels: Record<string, string>;
   private readonly eventController = new AbortController();
   private queryController: AbortController | undefined;
   private api: PagefindApi | undefined;
@@ -155,7 +152,7 @@ class PagefindSearchController {
     this.filters = Array.from(
       this.root.querySelectorAll<HTMLSelectElement>("select[data-pagefind-filter]"),
     );
-    this.domainLabels = parseLabelMap(this.root.dataset.pagefindDomainLabels);
+    this.topicLabels = parseLabelMap(this.root.dataset.pagefindTopicLabels);
     this.bindEvents();
     this.updateClearButton();
     if (root.dataset.pagefindAutoLoad === "true") void this.prepare();
@@ -309,8 +306,8 @@ class PagefindSearchController {
         const label =
           name === "type"
             ? (TYPE_LABELS[value] ?? value)
-            : name === "domain"
-              ? (this.domainLabels[value] ?? value)
+            : name === "topic"
+              ? (this.topicLabels[value] ?? value)
               : value;
         select.add(new Option(`${label} (${count})`, value));
       });
@@ -403,41 +400,32 @@ class PagefindSearchController {
     const fragment = document.createDocumentFragment();
     const typeLabel = (value: string | undefined) => (value ? (TYPE_LABELS[value] ?? value) : "");
     items.forEach((item, index) => {
-      const link = createElement(
-        "a",
-        "pagefind-result block border border-slate-200 bg-white p-4 text-slate-900 transition hover:border-blue-400 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-blue-500 dark:hover:bg-blue-950/30",
-      );
+      const link = createElement("a", "pagefind-result search-result");
       link.href = safeResultUrl(item.url);
       link.id = `${this.output.id}-option-${index}`;
       link.setAttribute("role", "option");
       link.setAttribute("aria-selected", "false");
       link.dataset.active = "false";
 
-      const meta = createElement("div", "mb-2 flex flex-wrap items-center gap-2");
+      const meta = createElement("div", "search-result-badges");
       const type = typeLabel(item.meta?.type);
-      const domainSlug = item.meta?.domain?.trim();
-      const domain = domainSlug ? (this.domainLabels[domainSlug] ?? domainSlug) : undefined;
-      [type, domain].forEach((label) => {
+      const topicSlug = item.meta?.topic?.trim();
+      const topic = topicSlug ? (this.topicLabels[topicSlug] ?? topicSlug) : undefined;
+      [type, topic].forEach((label) => {
         if (!label) return;
-        const badge = createElement(
-          "span",
-          "border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300",
-        );
+        const badge = createElement("span", "search-badge");
         badge.textContent = label;
         meta.append(badge);
       });
       if (meta.childElementCount > 0) link.append(meta);
 
-      const title = createElement("span", "block text-base font-semibold leading-6");
+      const title = createElement("span", "search-result-title");
       title.textContent = resultTitle(item);
       link.append(title);
 
       const excerptSource = item.excerpt?.trim() || item.meta?.description?.trim() || "";
       if (excerptSource) {
-        const excerpt = createElement(
-          "p",
-          "mt-2 line-clamp-3 text-sm leading-6 text-slate-600 dark:text-slate-300",
-        );
+        const excerpt = createElement("p", "search-result-excerpt");
         appendSafeHighlight(excerpt, excerptSource);
         link.append(excerpt);
       }
@@ -463,7 +451,7 @@ class PagefindSearchController {
   }
 
   private renderIdle(): void {
-    this.renderMessage("idle", "输入关键词，或选择类型、领域、标签筛选。");
+    this.renderMessage("idle", "输入关键词，或按类型、主题、标签筛选。");
     this.setStatus("可以开始搜索。使用上下方向键选择结果，按 Enter 打开。");
   }
 
@@ -496,26 +484,15 @@ class PagefindSearchController {
     this.input.removeAttribute("aria-activedescendant");
     this.input.setAttribute("aria-expanded", "false");
 
-    const panel = createElement(
-      "div",
-      kind === "error"
-        ? "border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
-        : "border border-dashed border-slate-300 p-4 text-sm leading-6 text-slate-500 dark:border-slate-700 dark:text-slate-400",
-    );
+    const panel = createElement("div", kind === "error" ? "search-note is-error" : "search-note");
     panel.textContent = message;
     if (recoverable) {
-      const actions = createElement("div", "mt-3 flex flex-wrap gap-3");
-      const retry = createElement(
-        "button",
-        "min-h-11 border border-current px-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-      );
+      const actions = createElement("div");
+      const retry = createElement("button", "search-note-action");
       retry.type = "button";
       retry.dataset.pagefindRetry = "";
       retry.textContent = "重新加载索引";
-      const browse = createElement(
-        "a",
-        "inline-flex min-h-11 items-center px-3 font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-      );
+      const browse = createElement("a", "search-note-link");
       browse.href = "/articles/";
       browse.textContent = "浏览全部文章";
       actions.append(retry, browse);
@@ -569,9 +546,7 @@ class PagefindSearchController {
       const active = resultIndex === index;
       link.dataset.active = String(active);
       link.setAttribute("aria-selected", String(active));
-      link.classList.toggle("border-blue-500", active);
-      link.classList.toggle("bg-blue-50", active);
-      link.classList.toggle("dark:bg-blue-950/40", active);
+      link.classList.toggle("is-active", active);
     });
     const activeLink = index >= 0 ? this.resultLinks[index] : undefined;
     if (activeLink) {

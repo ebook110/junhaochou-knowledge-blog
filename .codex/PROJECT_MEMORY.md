@@ -1,5 +1,73 @@
 # Project Memory
 
+## 当前状态 · V4“研究笔记本”已在本地完成，待站长验收 · 2026-12-09
+
+- 当前活跃任务：无。文件认领已解除。
+- V4 全部改动都在原目录 `main` 工作区，**未提交、未推送、未部署**。
+- 回退点：本地分支 `backup/v3-profile`（`7b89c9c`）保存 V3 全部未提交改动与资产，未推送。Blender 源文件在被 Git 忽略的 `assets/avatar/`。
+- 设计与信息架构：
+  - 暖纸色、单一朱红强调色、左侧边注栏。
+  - 导航 3 项：文章 / 研究（含项目）/ 关于（含工具、联系、友链）。
+  - 8 分类 + 4 领域合并为单一 `topic`：computing / engineering / methods / digital。
+  - 去掉 3D 人物、difficulty、featured、author、必填封面；发文必填只剩 6 项。
+  - 旧地址 `/projects/`、`/categories/*`、`/tools/`、`/friends/` 由 Nginx 301 和静态跳转页兜底。
+  - 详见 `DESIGN.md`、`PRODUCT.md`、`CONTENT_GUIDE.md`。
+- 验证（2026-12-09，原目录）：
+  - `format:check` 仅剩 `AGENTS.md` 既有警告，未改动该文件；`lint` 通过。
+  - `npm.cmd test` 全绿：astro check 0/0/0，内容与密钥校验通过，76 HTML（含 12 个跳转页），无断链，dist 检查通过（首屏 JS gzip 3.9 KiB，14 个 Pagefind 正文），Playwright 17 通过、13 按项目跳过。
+  - Web Vitals（390px 限速）：首页 LCP 1016ms，文章页 LCP 1184ms，CLS 0。
+  - 内置浏览器目检：1440px 与 390px，浅色与深色，Ctrl K 搜索，控制台无错误。
+
+### 接力交接日志
+
+- 2026-12-09 · Claude
+  - 完成 V4 全面重做。
+  - 改动范围：
+    - `src/` 全部页面、组件、样式、`site.ts`、`content.config.ts`；14 个内容 frontmatter。
+    - `public/admin/config.yml`、`astro.config.mjs`（redirects）、`nginx/default.conf`、`.gitignore`。
+    - `scripts/check-dist.mjs`、`scripts/validate-content.mjs`、`tests/site.spec.ts`。
+    - 文档：`PRODUCT.md`、`DESIGN.md`、`CONTENT_GUIDE.md`、`README.md`、`CLAUDE.md`、`docs/website-operations-guide.md`。
+  - 删除：V2 旧组件与页面、V3 人物相关源码、脚本、模型和图片。删除前已逐个核对它们已存进 `backup/v3-profile`。
+  - 验证：见上文，全部通过。
+
+### 下一步待办
+
+- 站长在本地预览（`npm.cmd run dev` 或构建后 `node scripts/serve-dist.mjs --port 4323`）验收 V4 后，由站长授权：
+  1. 本地提交；
+  2. 推送 `main` 触发 CI 与部署；
+  3. 线上逐条确认旧地址 301 与 `/admin/` 发文流程（主题下拉、slug 即文件名）。
+- 若需回退，切回 `backup/v3-profile`。
+
+## Claude Code 维护交接 · 2026-11-26
+
+- 站长指定 Claude Code 接手整个个人网站。原工作目录包含 V3 本地改动，交接开始时处于 `main`，本地 `HEAD` 为 `4ef1242`。头像功能的多份源文件和模型尚未纳入该提交。
+- 维护入口为仓库根 `CLAUDE.md`，复用 `AGENTS.md`。接手时核对 `src/data/profile.ts`、`public/models/junhao-studio-v3.glb`、`assets/avatar/junhao-studio-v3.blend`。V3 模型相似度待站长评审。
+- Claude Desktop 的 Code 会话“JunhaoChou 个人网站交接验收”已在原目录核对 V3 资产。网页 GLB 为 1,777,268 字节，Blender 源文件为 1,008,391 字节，`test:dist` 的最后一项是 `scripts/check-profile-detail.mjs`。首次会话自带的独立工作树缺少未提交文件，Claude 已确认后续使用原目录。
+- 根维护入口以本地提交 `ab9ae13` 和 `3eb6f74` 保存。本轮 `npm.cmd test`、lint、链接和密钥检查通过，Playwright 为 28 通过、10 按设备条件跳过。`format:check` 仅报告已有的 `AGENTS.md`；交接文档格式通过。
+- 桌面端另一个工作区的信任提示暂时占用窗口，第二个原目录会话尚未确认。已接手的会话保留在侧栏 `junhaochou-knowledge-blog` 项目下。
+- 下一步由站长在“JunhaoChou 个人网站交接验收”会话下达网站维护任务。
+
+## 本机运行提示 — 2026-10-14
+
+- 用户在总中控要求将已检查的三个本机 Docker 项目全部停止，释放资源。本项目 `junhaochou-knowledge-blog-junhaochou-blog-1` 已通过 Compose stop 停止，核验 exited、退出码 0。本机 8080 Docker 预览暂不可用。
+- 未删除容器、镜像或源文件，未操作远程 VPS、网站部署或其他本机预览进程；原有未提交修改保留。
+- 后续聊天请先告知用户当前是主动停机状态，不因日常检查自动拉起。需要恢复时由用户明确要求，先启动 Docker Desktop，再在本项目运行 `docker compose -p junhaochou-knowledge-blog start`；恢复后另行检查本地预览。此提示不代表新版本已发布。
+
+## Current task — 2026-09-07: sculpted character and complete detail V3
+
+- Status: local V3 implementation and verification complete; visual likeness remains subject to user review. Not committed, pushed, or deployed. The user's pre-existing AGENTS.md modification is preserved untouched.
+- Scope: user requests sculpting and all character details. V3 replaces generic face and body parts with a continuous facial surface, shaped eyes/lids/brows/nose/lips/ears/scalp, complete articulated hands, corrected tailoring, trouser cuffs and shoes. The full V2 method-only studio and public strengths remain; surrounding editorial design/static architecture are unchanged.
+- Assets: `assets/avatar/junhao-studio-v3.blend`, `scripts/build-profile-detail.py`, helper `scripts/profile_geometry.py`, `public/models/junhao-studio-v3.glb`, and versioned V3 face/poster/thumbnail renders. V3 derives from preserved V2; V1/V2 files remain. No source photograph or external texture/service dependency is included. Keep personal source material out of project memory.
+- Authoring: `Face.Sculpt` retains four local shape keys for jaw/cheek/chin/nasal bridge, all saved neutral and relative to Basis. Explicitly set new keys to value zero and from_mix=False: Blender 5.2 initially enabled and compounded new keys. `scripts/check-profile-blender.py` checks neutral keys and all ten modeled digits. Public GLB excludes morph controls; this is not a website face editor or animation rig. Single-view likeness is provisional, not scan accuracy.
+- Implementation: existing trigger/dialog and split controllers, with studio/portrait/face/desk presets sharing one lazy model request. Face preset adds soft front fill; narrow phones use a 2×2 preset group. Rendering/shadows remain event-driven/cached with cleanup, keyboard/focus, fallback and retry.
+- Verification: Astro and lint clean; build 76 pages / 14 Pagefind bodies; no broken links. V3 model 1,735.6 KiB / 88,081 drawn triangles including instances, under its 2 MB opt-in budget; V2 retains its unchanged 1.5 MB contract. Initial JS 5.7 KiB gzip. Full browser regression 28 passed / 10 pre-existing device-role skips; Blender-source, model and secret checks pass.
+- Visual evidence: `artifacts/profile-v3/` holds front/three-quarter/profile, full-body, hands/tailoring/shoes and desktop/mobile light/dark browser captures. Older evidence stays in profile/profile-v2. Local throttled home/article LCP 1.800s/1.580s, CLS 0, INP 40ms/32ms; lab values, not production field metrics.
+- Caveat: full-repository format check flags only the pre-existing AGENTS.md formatting. All feature-owned files are formatted; do not alter the user's authority file merely to hide this baseline warning.
+- Local preview: foreground static server on port 4323; restart with `node scripts/serve-dist.mjs --port 4323` after a build if needed. Do not assume it remains running in another session.
+- Next step: review V3 likeness with the user and use clearer reference views if supplied, before any separately authorized release.
+
+## Historical context (superseded by current verified project files)
+
 - Goal: implement the JunhaoChou Knowledge Blog as a static Chinese Astro site deployable to Ubuntu VPS.
 - Baseline: empty Git repository on 2026-08-06; Node 24 and Docker Compose are available. Use `npm.cmd` on this Windows host because PowerShell blocks `npm.ps1`.
 - Decisions: public identity is JunhaoChou, GitHub `https://github.com/ebook110`, email `junhaozhou163@gmail.com`; external integrations remain optional environment variables.

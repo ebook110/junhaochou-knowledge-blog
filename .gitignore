@@ -10,3 +10,8 @@ deploy/cloudflare-oauth/.dev.vars
 deploy/cloudflare-oauth/.wrangler/
 *.log
 .DS_Store
+
+# Local-only V3 avatar sources and visual evidence (preserved on branch backup/v3-profile)
+assets/avatar/
+artifacts/
+__pycache__/

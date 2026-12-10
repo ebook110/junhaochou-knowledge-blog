@@ -8,10 +8,11 @@
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "复制";
-    button.className =
-      "absolute right-3 top-3 border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:border-blue-400 hover:text-white";
+    button.className = "code-copy";
+    button.setAttribute("aria-label", "复制代码");
     button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(pre.innerText);
+      const code = pre.querySelector("code")?.innerText ?? pre.innerText;
+      await navigator.clipboard.writeText(code);
       button.textContent = "已复制";
       setTimeout(() => (button.textContent = "复制"), 1400);
     });
@@ -22,7 +23,7 @@
     if (title) {
       const label = document.createElement("span");
       label.textContent = title;
-      label.className = "absolute left-3 top-3 text-xs text-slate-400";
+      label.className = "code-title";
       pre.append(label);
     }
   });
@@ -30,8 +31,7 @@
     image.addEventListener("click", () => {
       const dialog = document.createElement("dialog");
       const expanded = document.createElement("img");
-      dialog.className = "m-auto max-h-[94vh] max-w-[94vw] bg-transparent p-0 backdrop:bg-black/80";
-      expanded.className = "max-h-[94vh] max-w-[94vw]";
+      dialog.className = "image-lightbox";
       expanded.src = image.src;
       expanded.alt = image.alt;
       dialog.append(expanded);

@@ -10,9 +10,21 @@ import { Moon, Sun } from "lucide-astro";
   aria-pressed="false"
   title="切换为深色模式"
 >
-  <Sun class="h-4 w-4 dark:hidden" />
-  <Moon class="hidden h-4 w-4 dark:block" />
+  <Sun class="theme-icon-light" aria-hidden="true" />
+  <Moon class="theme-icon-dark" aria-hidden="true" />
 </button>
+
+<style is:global>
+  .theme-icon-dark,
+  .dark .theme-icon-light {
+    display: none;
+  }
+
+  .dark .theme-icon-dark {
+    display: block;
+  }
+</style>
+
 <script>
   const button = document.querySelector<HTMLButtonElement>("#theme-toggle");
   const media = window.matchMedia("(prefers-color-scheme: dark)");

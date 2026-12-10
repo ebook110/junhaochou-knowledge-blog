@@ -6,131 +6,74 @@ export interface SiteConfig {
   github: string;
   email: string;
   tagline: string;
-  profile: string;
 }
 
 export const site = {
   name: "JunhaoChou",
-  title: "JunhaoChou Knowledge Blog",
-  description: "难熔高熵合金、科研计算、机器学习与工程系统的中文知识库。",
+  title: "JunhaoChou",
+  description: "一个会写代码的材料研究者：难熔高熵合金、分子动力学、机器学习与工程系统的长期笔记。",
   url: "https://junhaochou.com",
   github: "https://github.com/ebook110",
   email: "junhaozhou163@gmail.com",
-  tagline: "材料研究、计算方法与工程实践",
-  profile: "难熔高熵合金 · 分子动力学 · 机器学习 · 工程系统",
+  tagline: "材料研究 · 计算方法 · 工程实践",
 } as const satisfies SiteConfig;
 
-export const categorySlugs = [
-  "vps",
-  "sub2api",
-  "network",
-  "cards",
-  "ansys",
-  "linux",
-  "tools",
-  "learning",
-] as const;
+/* ------------------------------------------------------------------ */
+/* Topics: the single article taxonomy. Tags and series stay optional. */
+/* ------------------------------------------------------------------ */
 
-export type CategorySlug = (typeof categorySlugs)[number];
+export const topicSlugs = ["computing", "engineering", "methods", "digital"] as const;
 
-export interface CategoryConfig {
-  slug: CategorySlug;
+export type TopicSlug = (typeof topicSlugs)[number];
+
+export interface TopicConfig {
+  slug: TopicSlug;
   name: string;
   description: string;
-  accent: string;
 }
 
-const categoryDetails: Record<CategorySlug, Omit<CategoryConfig, "slug">> = {
-  vps: { name: "VPS 与建站", description: "服务器、域名、部署与运维。", accent: "sky" },
-  sub2api: {
-    name: "Sub2API 与 AI",
-    description: "合规 API 集成与工具实践。",
-    accent: "cyan",
-  },
-  network: {
-    name: "网络与节点",
-    description: "网络原理、客户端与排查。",
-    accent: "blue",
-  },
-  cards: {
-    name: "银行卡与 U 卡",
-    description: "产品比较、风险识别与合规。",
-    accent: "amber",
-  },
-  ansys: {
-    name: "ANSYS 与 Codex",
-    description: "仿真工作流与工程协作。",
-    accent: "indigo",
-  },
-  linux: {
-    name: "Linux 与脚本",
-    description: "Shell、自动化与故障处理。",
-    accent: "emerald",
-  },
-  tools: {
-    name: "工具与资源",
-    description: "可信工具与排查资源。",
-    accent: "violet",
-  },
-  learning: {
-    name: "学习与项目",
-    description: "知识管理与持续学习。",
-    accent: "rose",
-  },
-};
-
-export const categories: readonly CategoryConfig[] = categorySlugs.map((slug) => ({
-  slug,
-  ...categoryDetails[slug],
-}));
-
-export const domainSlugs = [
-  "scientific-computing",
-  "engineering-automation",
-  "systems-deployment",
-  "network-risk",
-] as const;
-
-export type DomainSlug = (typeof domainSlugs)[number];
-
-export interface DomainConfig {
-  slug: DomainSlug;
-  name: string;
-  description: string;
-  categorySlugs: readonly CategorySlug[];
-  methods: readonly string[];
-}
-
-export const domains = [
+export const topics = [
   {
-    slug: "scientific-computing",
+    slug: "computing",
     name: "科研计算",
-    description: "连接材料问题、数值模拟、数据建模与可解释分析。",
-    categorySlugs: ["ansys"],
-    methods: ["LAMMPS", "ANSYS", "Python", "可解释建模"],
+    description: "模拟、仿真与数据分析的流程和判断。",
   },
   {
-    slug: "engineering-automation",
-    name: "工程自动化",
-    description: "把脚本、内容系统与协作流程组织为可复核的工程实践。",
-    categorySlugs: ["sub2api", "tools", "learning"],
-    methods: ["Astro", "Git", "Docker", "工作流自动化"],
+    slug: "engineering",
+    name: "工程运维",
+    description: "服务器、容器、部署与故障排查。",
   },
   {
-    slug: "systems-deployment",
-    name: "系统与部署",
-    description: "关注 Linux 服务、容器交付、可观测性与安全运维。",
-    categorySlugs: ["vps", "linux"],
-    methods: ["Linux", "Docker Compose", "Nginx", "Cloudflare"],
+    slug: "methods",
+    name: "方法与工具",
+    description: "知识管理、资源核验与可复现的工作习惯。",
   },
   {
-    slug: "network-risk",
-    name: "网络与数字风险",
-    description: "以授权使用、来源核验和风险意识理解网络与数字产品。",
-    categorySlugs: ["network", "cards"],
-    methods: ["配置审查", "来源核验", "合规边界", "故障排查"],
+    slug: "digital",
+    name: "网络与数字生活",
+    description: "网络客户端与数字产品的原理、风险和合规边界。",
   },
-] as const satisfies readonly DomainConfig[];
+] as const satisfies readonly TopicConfig[];
+
+export function getTopic(slug: TopicSlug): TopicConfig {
+  return topics.find((topic) => topic.slug === slug)!;
+}
+
+/** V2 article categories, kept only so old URLs can be redirected to their V4 topic. */
+export const legacyCategoryTopics = {
+  vps: "engineering",
+  sub2api: "engineering",
+  linux: "engineering",
+  ansys: "computing",
+  tools: "methods",
+  learning: "methods",
+  network: "digital",
+  cards: "digital",
+} as const satisfies Record<string, TopicSlug>;
+
+/* ------------------------------------------------------------------ */
+/* Navigation and personal page data                                   */
+/* ------------------------------------------------------------------ */
 
 export interface NavigationItem {
   href: string;
@@ -138,12 +81,37 @@ export interface NavigationItem {
 }
 
 export const navigation = [
-  { href: "/", label: "首页" },
-  { href: "/research/", label: "研究" },
-  { href: "/projects/", label: "项目" },
   { href: "/articles/", label: "文章" },
+  { href: "/research/", label: "研究" },
   { href: "/about/", label: "关于" },
 ] as const satisfies readonly NavigationItem[];
+
+export interface NowItem {
+  label: string;
+  text: string;
+  href: string;
+}
+
+/** Homepage “现在” section. Update `nowUpdated` whenever the list changes. */
+export const nowUpdated = "2026-12";
+
+export const now = [
+  {
+    label: "研究",
+    text: "在 VNbTaTiZr 难熔高熵合金上做 LAMMPS 拉伸模拟，关注位错与孪晶如何对应宏观力学响应。",
+    href: "/research/vnbtatizr-molecular-dynamics/",
+  },
+  {
+    label: "数据",
+    text: "用机器学习预测极限抗拉强度，再用 RFECV 与 SHAP 检查特征作用是否符合材料机理。",
+    href: "/research/uts-machine-learning-interpretation/",
+  },
+  {
+    label: "工程",
+    text: "维护这个网站：静态生成、本地搜索、Git 发文与可回滚部署。",
+    href: "/projects/knowledge-blog/",
+  },
+] as const satisfies readonly NowItem[];
 
 export interface ToolLink {
   name: string;
@@ -152,16 +120,10 @@ export interface ToolLink {
 }
 
 export const tools = [
-  { name: "Docker", description: "可复现的容器化部署", href: "https://docs.docker.com/" },
-  { name: "Cloudflare", description: "DNS、HTTPS 与边缘安全", href: "https://www.cloudflare.com/" },
-  { name: "LAMMPS", description: "分子动力学模拟平台", href: "https://www.lammps.org/" },
+  { name: "LAMMPS", description: "分子动力学模拟", href: "https://www.lammps.org/" },
+  { name: "OVITO", description: "原子结构可视化与分析", href: "https://www.ovito.org/" },
   { name: "ANSYS", description: "工程仿真与参数化分析", href: "https://www.ansys.com/" },
+  { name: "Docker", description: "可复现的容器化部署", href: "https://docs.docker.com/" },
+  { name: "Cloudflare", description: "DNS、HTTPS 与访问控制", href: "https://www.cloudflare.com/" },
+  { name: "Astro", description: "本站使用的静态站点框架", href: "https://astro.build/" },
 ] as const satisfies readonly ToolLink[];
-
-export function getCategory(slug: CategorySlug): CategoryConfig {
-  return categories.find((category) => category.slug === slug)!;
-}
-
-export function getDomain(slug: DomainSlug): DomainConfig {
-  return domains.find((domain) => domain.slug === slug)!;
-}

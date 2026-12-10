@@ -12,7 +12,7 @@ The primary reader is a Chinese-speaking materials, mechanical, computational, o
 
 ## Product Purpose
 
-JunhaoChou is a public personal brand and engineering knowledge base. It makes the author's research directions, selected reproducible projects, and long-form technical articles easy to understand, navigate, search, reference, and maintain. Success means a new visitor can identify the author's research and engineering focus within the first viewport, reach an appropriate content path without taxonomy knowledge, and read technical material comfortably on desktop or mobile.
+JunhaoChou is the public notebook of a materials researcher who writes code. Since V4 (December 2026) it is writing-first: the homepage introduces the author in one first-person paragraph, states what is being worked on now, and leads straight into recent articles. Research directions and projects back that identity without dominating the first viewport. Success means a new visitor knows who the author is and what they are working on within thirty seconds, can reach any article in two clicks without learning a taxonomy, and reads comfortably on desktop or mobile. The author must be able to publish a new article with six frontmatter fields.
 
 ## Positioning
 
@@ -25,8 +25,10 @@ Public content is authored as Markdown or MDX, reviewed through Git, indexed at 
 ## Capabilities and Constraints
 
 - Astro static output, strict TypeScript, Tailwind CSS, Content Collections, Pagefind, Shiki, Mermaid, KaTeX, RSS, sitemap, robots, and Git-managed content are durable platform constraints.
-- Public routes for existing articles, categories, tags, series, tools, friends, admin, RSS, and health checks remain compatible.
-- Research and projects are first-class typed collections; articles retain their existing slugs, field contract, and substantive body content while allowing presentation and relationship metadata updates.
+- Navigation has exactly three items: 文章, 研究 (research directions and projects), 关于 (profile, tools, contact and friend-link policy).
+- Articles use one taxonomy, `topic`, with four values; tags and series stay optional. The V2 `category`/`domain` layers, `difficulty`, `featured` and `author` fields were removed.
+- Every V2 public URL keeps working. `/projects/`, `/categories/*`, `/tools/` and `/friends/` are merged and answered with HTTP 301 by Nginx plus static meta-refresh fallbacks; detail routes for articles, research and projects are unchanged.
+- Research and projects are first-class typed collections; articles retain their existing slugs and substantive body content.
 - Search operates entirely on the generated static index and must not index listing-card duplicates.
 - The editorial control plane remains Decap CMS plus Git and CI/CD. There is no database, public account system, runtime business API, payment flow, or commercial CMS.
 - No real credentials, tokens, passwords, private addresses, unpublished experimental data, or confidential paper results may enter the repository.
@@ -36,8 +38,8 @@ Public content is authored as Markdown or MDX, reviewed through Git, indexed at 
 - Public identity: `JunhaoChou`.
 - Primary navigation language: Chinese, with concise English technical terminology where it improves precision.
 - Voice: calm, precise, practical, evidence-led, and appropriate for a materials researcher who writes code and builds engineering systems.
-- The identity uses a minimal text wordmark rather than a portrait or large illustrative hero.
-- The approved replacement direction is “Scientific Editorial × Engineering Knowledge Base × Restrained Bento,” with a high-quality light and dark theme and without neon, heavy glass, anime imagery, terminal cosplay, or marketing-template composition.
+- The identity is a serif text wordmark and first-person copy. V4 removed the September 2026 avatar and opt-in 3D introduction at the owner's request; its sources are preserved locally on branch `backup/v3-profile` and in the git-ignored `assets/avatar/` folder, and no portrait, avatar or illustration is shown on the public site.
+- The approved direction is “V4 Research Notebook”: warm paper, near-black ink, a single vermilion accent, marginal ledger labels and hairline rules, in light and dark themes, without neon, glass, terminal cosplay, card shadows or marketing-template composition. See `DESIGN.md`.
 
 ## Evidence on Hand
 

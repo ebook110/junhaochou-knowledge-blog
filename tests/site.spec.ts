@@ -2,16 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 const canonicalOrigin = "https://junhaochou.com";
 const canonicalNavigation = [
-  { label: "首页", href: "/" },
-  { label: "研究", href: "/research/" },
-  { label: "项目", href: "/projects/" },
   { label: "文章", href: "/articles/" },
+  { label: "研究", href: "/research/" },
   { label: "关于", href: "/about/" },
 ] as const;
 
 const publicRoutes: ReadonlyArray<{ path: string; heading: string | RegExp }> = [
-  { path: "/", heading: /材料研究、\s*计算方法与工程实践/ },
-  { path: "/research/", heading: "研究方向" },
+  { path: "/", heading: /我是 JunhaoChou，\s*一个会写代码的材料研究者。/ },
+  { path: "/research/", heading: "研究与项目" },
   {
     path: "/research/vnbtatizr-molecular-dynamics/",
     heading: "VNbTaTiZr 难熔高熵合金的分子动力学研究",
@@ -20,7 +18,6 @@ const publicRoutes: ReadonlyArray<{ path: string; heading: string | RegExp }> = 
     path: "/research/uts-machine-learning-interpretation/",
     heading: "面向极限抗拉强度的机器学习预测与解释",
   },
-  { path: "/projects/", heading: "项目记录" },
   { path: "/projects/vnbtatizr-md/", heading: "VNbTaTiZr 拉伸分子动力学工作流" },
   {
     path: "/projects/uts-machine-learning/",
@@ -28,10 +25,11 @@ const publicRoutes: ReadonlyArray<{ path: string; heading: string | RegExp }> = 
   },
   { path: "/projects/knowledge-blog/", heading: "JunhaoChou 工程知识库" },
   { path: "/articles/", heading: "文章" },
-  { path: "/categories/", heading: "文章分类" },
   { path: "/tags/", heading: "标签" },
-  { path: "/series/", heading: "系列教程" },
-  { path: "/search/", heading: "搜索知识库" },
+  { path: "/tags/Docker/", heading: "Docker" },
+  { path: "/series/", heading: "系列" },
+  { path: "/series/VPS%20%E5%BB%BA%E7%AB%99%E5%9F%BA%E7%A1%80/", heading: "VPS 建站基础" },
+  { path: "/search/", heading: "搜索" },
   { path: "/about/", heading: "关于 JunhaoChou" },
   { path: "/healthz", heading: "ok" },
   { path: "/articles/vps-secure-ubuntu/", heading: /Ubuntu/ },
@@ -50,6 +48,7 @@ async function expectNavigationContract(page: Page, selector: string) {
   expect(labels).toEqual(canonicalNavigation.map((item) => item.label));
   expect(hrefs).toEqual(canonicalNavigation.map((item) => item.href));
   await expect(links.nth(1)).toHaveAttribute("aria-current", "page");
+  await expect(links.nth(0)).not.toHaveAttribute("aria-current", "page");
 }
 
 async function inspectHorizontalOverflow(page: Page) {
@@ -91,81 +90,60 @@ test("renders the public route inventory with its canonical heading", async ({
   }
 });
 
-test("exposes exactly the approved five-item navigation and active route", async ({
-  page,
-}, testInfo) => {
+test("exposes the three-item navigation and marks merged sections active", async ({ page }) => {
   await page.goto("/research/vnbtatizr-molecular-dynamics/");
+  await expect(page.locator(".site-nav")).toBeVisible();
+  await expectNavigationContract(page, ".site-nav");
 
-  if (testInfo.project.name === "mobile") {
-    const menu = page.locator("#mobile-menu");
-    await expect(menu).toBeHidden();
-    await page.locator("#mobile-menu-button").click();
-    await expect(menu).toBeVisible();
-    await expectNavigationContract(page, "#mobile-menu");
-    return;
-  }
-
-  await expect(page.locator(".desktop-navigation")).toBeVisible();
-  await expectNavigationContract(page, ".desktop-navigation");
+  // Projects were merged into the research section, so they light up “研究”.
+  await page.goto("/projects/knowledge-blog/");
+  await expect(page.locator(".site-nav a[href='/research/']")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
-test("keeps the article context, body, and sticky TOC as three desktop columns", async ({
+test("places the sticky table of contents beside the reading column", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "This is the wide-screen article contract.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/articles/ansys-codex-workflow/");
 
-  const context = page.locator(".article-context");
   const article = page.locator(".article-main");
   const toc = page.locator(".article-toc");
-  await expect(context).toBeVisible();
   await expect(article).toBeVisible();
   await expect(toc).toBeVisible();
+  await expect(page.locator(".toc-inline")).toBeHidden();
 
-  const [contextBox, articleBox, tocBox] = await Promise.all([
-    context.boundingBox(),
-    article.boundingBox(),
-    toc.boundingBox(),
-  ]);
-  expect(contextBox).not.toBeNull();
+  const [articleBox, tocBox] = await Promise.all([article.boundingBox(), toc.boundingBox()]);
   expect(articleBox).not.toBeNull();
   expect(tocBox).not.toBeNull();
-  expect(contextBox!.x + contextBox!.width).toBeLessThan(articleBox!.x);
   expect(articleBox!.x + articleBox!.width).toBeLessThan(tocBox!.x);
-  expect(articleBox!.width).toBeGreaterThanOrEqual(700);
-
-  for (const sticky of [
-    page.locator(".article-context > .sticky"),
-    page.locator(".article-toc > .sticky"),
-  ]) {
-    await expect(sticky).toHaveCSS("position", "sticky");
-    await expect(sticky).toHaveCSS("top", "96px");
-  }
+  expect(articleBox!.width).toBeGreaterThanOrEqual(640);
+  await expect(page.locator(".toc-sticky")).toHaveCSS("position", "sticky");
 
   const tocNavigation = page.getByRole("navigation", { name: "文章目录", exact: true });
   await expect(tocNavigation).toBeVisible();
   expect(await tocNavigation.getByRole("link").count()).toBeGreaterThan(0);
 });
 
-test("opens and closes the enabled article TOC on mobile", async ({ page }, testInfo) => {
+test("opens the collapsible article TOC on mobile without JavaScript dialogs", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The desktop TOC is covered by the column test.");
   await page.goto("/articles/ansys-codex-workflow/");
 
-  const trigger = page.getByRole("button", { name: "目录", exact: true });
-  const dialog = page.locator("#mobile-toc");
-  await expect(trigger).toBeVisible();
-  await expect(dialog).toBeHidden();
-  await trigger.click();
-  await expect(dialog).toBeVisible();
-  expect(
-    await page
-      .getByRole("navigation", { name: "移动文章目录", exact: true })
-      .getByRole("link")
-      .count(),
-  ).toBeGreaterThan(0);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  const details = page.locator(".toc-inline");
+  const links = page
+    .getByRole("navigation", { name: "移动文章目录", exact: true })
+    .getByRole("link");
+  await expect(details).toBeVisible();
+  await expect(page.locator(".article-toc")).toBeHidden();
+  await expect(links.first()).toBeHidden();
+  await details.locator("summary").click();
+  await expect(links.first()).toBeVisible();
+  expect(await links.count()).toBeGreaterThan(0);
 });
 
 test("builds series navigation and cross-collection backlinks", async ({ page }, testInfo) => {
@@ -173,12 +151,17 @@ test("builds series navigation and cross-collection backlinks", async ({ page },
   await page.goto("/articles/ansys-codex-workflow/");
 
   await expect(page.locator(".article-pager a")).not.toHaveCount(0);
-  const backlinks = page.locator(".article-backlinks");
-  await expect(backlinks.getByRole("heading", { name: "被引用于" })).toBeVisible();
+  await expect(page.locator("#series").getByRole("heading")).toContainText("仿真工作流");
+  await expect(page.locator("#series [aria-current='page']")).toHaveText(
+    "使用 Codex 辅助整理 ANSYS 仿真流程",
+  );
+  const relations = page.locator(".article-relations");
+  await expect(relations.getByRole("heading", { name: "相关内容" })).toBeVisible();
+  await expect(relations.locator("a[href='/articles/knowledge-base-method/']")).toBeVisible();
   await expect(
-    backlinks.locator("a[href='/research/vnbtatizr-molecular-dynamics/']"),
+    relations.locator("a[href='/research/vnbtatizr-molecular-dynamics/']"),
   ).toBeVisible();
-  await expect(backlinks.locator("a[href='/projects/vnbtatizr-md/']")).toBeVisible();
+  await expect(relations.locator("a[href='/projects/vnbtatizr-md/']")).toBeVisible();
 });
 
 test("honours toc:false even when the article contains section headings", async ({ page }) => {
@@ -187,7 +170,7 @@ test("honours toc:false even when the article contains section headings", async 
   expect(await page.locator(".prose-article h2").count()).toBeGreaterThan(0);
   await expect(page.getByRole("navigation", { name: "文章目录", exact: true })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "移动文章目录", exact: true })).toHaveCount(0);
-  await expect(page.locator(".mobile-toc-trigger")).toHaveCount(0);
+  await expect(page.locator(".toc-inline")).toHaveCount(0);
 });
 
 test("keeps representative public pages within a 390px viewport", async ({ page }, testInfo) => {
@@ -198,8 +181,9 @@ test("keeps representative public pages within a 390px viewport", async ({ page 
     "/",
     "/research/",
     "/research/vnbtatizr-molecular-dynamics/",
-    "/projects/",
     "/projects/knowledge-blog/",
+    "/articles/",
+    "/about/",
     "/articles/ansys-codex-workflow/",
     "/articles/u-card-risk-basics/",
     "/search/",
@@ -379,4 +363,62 @@ test("publishes canonical, Open Graph, and JSON-LD metadata on every detail type
       );
     for (const schemaType of detail.types) expect(schemaTypes).toContain(schemaType);
   }
+});
+
+test("filters the article archive by topic and keeps the URL shareable", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Filtering logic is viewport-independent.");
+  await page.goto("/articles/?topic=engineering");
+
+  const visible = page.locator(".post-item[data-topic]:visible");
+  await expect(page.locator("[data-topic-link='engineering']")).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(await visible.count()).toBeGreaterThan(0);
+  for (const topic of await visible.evaluateAll((items) =>
+    items.map((item) => (item as HTMLElement).dataset.topic),
+  )) {
+    expect(topic).toBe("engineering");
+  }
+
+  await page.locator("[data-topic-link='']").click();
+  await expect(page).toHaveURL(/\/articles\/$/);
+  await expect(page.locator(".post-item[data-topic]:visible")).toHaveCount(9);
+
+  await page.locator("[data-topic-link='digital']").click();
+  await expect(page).toHaveURL(/\?topic=digital$/);
+  await expect(page.locator("[data-topic-status]")).toContainText("网络与数字生活");
+});
+
+test("redirects every V2 route merged by the V4 information architecture", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Redirect pages are static build output.");
+  const legacy = [
+    { from: "/projects/", to: "/research/" },
+    { from: "/categories/", to: "/articles/" },
+    { from: "/categories/vps/", to: "/articles/?topic=engineering" },
+    { from: "/categories/ansys/", to: "/articles/?topic=computing" },
+    { from: "/categories/learning/", to: "/articles/?topic=methods" },
+    { from: "/categories/cards/", to: "/articles/?topic=digital" },
+    { from: "/tools/", to: "/about/" },
+    { from: "/friends/", to: "/about/" },
+  ];
+  for (const route of legacy) {
+    await page.goto(route.from);
+    await page.waitForURL((url) => `${url.pathname}${url.search}` === route.to);
+  }
+});
+
+test("ships no 3D runtime after the V4 removal of the avatar introduction", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "One browser is sufficient for this audit.");
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto("/about/");
+  await expect(page.locator("[data-profile-open], #profile-dialog, canvas")).toHaveCount(0);
+  expect(requests.filter((url) => /\.glb$|three/iu.test(url))).toEqual([]);
 });

@@ -1,0 +1,275 @@
+---
+/** Shared reading layout for research directions and projects. */
+import { isoDate } from "../utils/format";
+
+interface LinkItem {
+  href: string;
+  title: string;
+  kind: string;
+}
+
+interface Props {
+  kind: string;
+  status: string;
+  title: string;
+  summary: string;
+  updated: Date;
+  lead?: { label: string; items: readonly string[] };
+  facts: ReadonlyArray<{ label: string; value: string }>;
+  externalLinks: ReadonlyArray<{ label: string; url: string }>;
+  disclosure: string;
+  relations: readonly LinkItem[];
+}
+
+const { kind, status, title, summary, updated, lead, facts, externalLinks, disclosure, relations } =
+  Astro.props;
+---
+
+<div class="container page work-shell">
+  <article class="work-main" data-pagefind-body>
+    <header class="work-header">
+      <p class="work-kicker">
+        <a href="/research/">研究</a>
+        <span aria-hidden="true">/</span>
+        <span>{kind}</span>
+        <span class="work-status">{status}</span>
+      </p>
+      <h1>{title}</h1>
+      <p class="work-summary">{summary}</p>
+      <p class="work-updated" data-pagefind-ignore>
+        更新于 <time datetime={updated.toISOString()}>{isoDate(updated)}</time>
+      </p>
+    </header>
+
+    {
+      lead && (
+        <section class="work-lead" aria-labelledby="work-lead-title">
+          <h2 id="work-lead-title">{lead.label}</h2>
+          <ol>
+            {lead.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+
+    <div class="prose-article work-body">
+      <slot />
+    </div>
+
+    <aside class="notice work-disclosure" aria-label="公开说明">
+      <strong>公开说明</strong>
+      {disclosure}
+    </aside>
+  </article>
+
+  <aside class="work-aside" aria-label={`${kind}信息`} data-pagefind-ignore>
+    <dl class="fact-list">
+      {
+        facts.map((fact) => (
+          <div>
+            <dt>{fact.label}</dt>
+            <dd>{fact.value}</dd>
+          </div>
+        ))
+      }
+      {
+        externalLinks.length > 0 && (
+          <div>
+            <dt>公开链接</dt>
+            <dd class="work-links">
+              {externalLinks.map((link) => (
+                <a href={link.url} target="_blank" rel="noreferrer">
+                  {link.label} ↗
+                </a>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {
+      relations.length > 0 && (
+        <section class="work-relations" aria-labelledby="work-relations-title">
+          <h2 id="work-relations-title">关联内容</h2>
+          <ul>
+            {relations.map((item) => (
+              <li>
+                <span>{item.kind}</span>
+                <a href={item.href}>{item.title}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </aside>
+</div>
+
+<style>
+  .work-shell {
+    display: grid;
+    gap: 3rem;
+  }
+
+  .work-main {
+    min-width: 0;
+    max-width: var(--measure);
+  }
+
+  @media (min-width: 1000px) {
+    .work-shell {
+      grid-template-columns: minmax(0, var(--measure)) 16rem;
+      justify-content: center;
+      gap: clamp(3rem, 6vw, 5rem);
+    }
+
+    .work-aside {
+      position: sticky;
+      top: calc(var(--header-height) + 2rem);
+      align-self: start;
+    }
+  }
+
+  .work-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  .work-kicker a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .work-kicker a:hover {
+    color: var(--accent);
+  }
+
+  .work-status {
+    margin-left: 0.25rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    padding: 0 0.6rem;
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .work-header h1 {
+    margin-top: 0.75rem;
+    color: var(--ink);
+    font-size: clamp(1.75rem, 4.2vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+
+  .work-summary {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1.85;
+  }
+
+  .work-updated {
+    margin-top: 1rem;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 1.5rem;
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  .work-lead {
+    margin-top: 2rem;
+  }
+
+  .work-lead h2,
+  .work-relations h2 {
+    color: var(--faint);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .work-lead ol {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0.75rem 0 0;
+    padding-left: 1.5rem;
+    list-style: decimal;
+    color: var(--ink-soft);
+    line-height: 1.8;
+  }
+
+  .work-lead li::marker {
+    color: var(--accent);
+    font-family: var(--font-serif);
+  }
+
+  .work-body {
+    margin-top: 2rem;
+  }
+
+  .work-disclosure {
+    margin-top: 2.5rem;
+  }
+
+  .work-aside {
+    display: grid;
+    gap: 2rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.5rem;
+  }
+
+  @media (min-width: 1000px) {
+    .work-aside {
+      border-top: 0;
+      padding-top: 0.25rem;
+    }
+  }
+
+  .work-links {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .work-links a {
+    color: var(--accent);
+  }
+
+  .work-relations ul {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+  }
+
+  .work-relations li {
+    display: grid;
+    gap: 0.1rem;
+    border-bottom: 1px solid var(--rule);
+    padding-block: 0.6rem;
+  }
+
+  .work-relations li span {
+    color: var(--faint);
+    font-size: 0.75rem;
+  }
+
+  .work-relations a {
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.55;
+    text-decoration: none;
+  }
+
+  .work-relations a:hover {
+    color: var(--accent);
+  }
+</style>

@@ -5,13 +5,8 @@ interface Props {
 const { chart } = Astro.props;
 ---
 
-<div
-  class="my-7 overflow-auto border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900"
-  data-mermaid-chart={chart}
-  role="img"
-  aria-label="技术流程图"
->
-  <p class="text-sm text-slate-500 dark:text-slate-400">正在加载图表…</p>
+<div class="mermaid-figure" data-mermaid-chart={chart} role="img" aria-label="技术流程图">
+  <p>正在加载图表…</p>
 </div>
 <script>
   const diagrams = Array.from(

@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { categories, categorySlugs, domains, domainSlugs } from "../src/data/site.ts";
+import { legacyCategoryTopics, topicSlugs } from "../src/data/site.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -197,6 +197,7 @@ function validateOrders(entries, field, groupField) {
 
 async function validateArticleCovers(articles) {
   for (const article of articles) {
+    if (article.data.cover === undefined) continue;
     const source = article.data.cover?.src;
     if (typeof source !== "string" || !/^\/images\/covers\/[a-z0-9-]+\.webp$/u.test(source)) {
       fail(article.file, "cover.src must be a WebP under /images/covers/");
@@ -211,23 +212,24 @@ async function validateArticleCovers(articles) {
   }
 }
 
-function validateTaxonomy(articles, research, projects) {
-  const categorySet = new Set(categorySlugs);
-  const domainSet = new Set(domainSlugs);
+function validateTaxonomy(articles) {
+  const topicSet = new Set(topicSlugs);
   for (const article of articles) {
-    if (!categorySet.has(article.data.category)) {
-      fail(article.file, `unknown category ${article.data.category}`);
+    if (!topicSet.has(article.data.topic)) {
+      fail(
+        article.file,
+        `unknown topic ${article.data.topic}; use one of ${topicSlugs.join(", ")}`,
+      );
     }
+    if ("category" in article.data) fail(article.file, "category was replaced by topic in V4");
   }
-  for (const entry of [...research, ...projects]) {
-    if (!domainSet.has(entry.data.domain)) fail(entry.file, `unknown domain ${entry.data.domain}`);
-  }
-
-  const mappedCategories = domains.flatMap((domain) => domain.categorySlugs);
-  for (const category of categories) {
-    const count = mappedCategories.filter((slug) => slug === category.slug).length;
-    if (count !== 1)
-      fail(join(root, "src", "data", "site.ts"), `${category.slug} must map to exactly one domain`);
+  for (const [category, topic] of Object.entries(legacyCategoryTopics)) {
+    if (!topicSet.has(topic)) {
+      fail(
+        join(root, "src", "data", "site.ts"),
+        `legacy category ${category} maps to unknown topic`,
+      );
+    }
   }
 }
 
@@ -235,12 +237,11 @@ async function validateCmsContract() {
   const file = join(root, "public", "admin", "config.yml");
   const cms = await readFile(file, "utf8");
   const expectedFields = {
-    articles: ["title", "description", "slug", "category", "tags", "cover", "body"],
+    articles: ["title", "description", "slug", "pubDate", "topic", "tags", "body"],
     research: [
       "title",
       "summary",
       "slug",
-      "domain",
       "status",
       "questions",
       "methods",
@@ -250,7 +251,6 @@ async function validateCmsContract() {
       "relatedArticles",
       "links",
       "disclosure",
-      "featured",
       "order",
       "draft",
       "body",
@@ -259,7 +259,6 @@ async function validateCmsContract() {
       "title",
       "summary",
       "slug",
-      "domain",
       "status",
       "role",
       "methods",
@@ -271,7 +270,6 @@ async function validateCmsContract() {
       "demo",
       "links",
       "disclosure",
-      "featured",
       "order",
       "draft",
       "body",
@@ -291,7 +289,7 @@ async function validateCmsContract() {
       }
     }
   }
-  for (const slug of [...categorySlugs, ...domainSlugs]) {
+  for (const slug of topicSlugs) {
     if (!new RegExp(`value:\\s*["']?${slug}["']?\\b`, "u").test(cms)) {
       fail(file, `CMS options are missing ${slug}`);
     }
@@ -307,7 +305,7 @@ const articleSlugs = validateSlugs(articles);
 const researchSlugs = validateSlugs(research);
 const projectSlugs = validateSlugs(projects);
 
-validateTaxonomy(articles, research, projects);
+validateTaxonomy(articles);
 validateRelations(articles, "related", articleSlugs);
 validateRelations(research, "relatedProjects", projectSlugs);
 validateRelations(research, "relatedArticles", articleSlugs);

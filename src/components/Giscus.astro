@@ -8,9 +8,9 @@ const enabled = repo && repoId && category && categoryId;
 
 {
   enabled && (
-    <section class="mt-12 border-t border-[var(--site-line)] pt-8" data-giscus-root>
-      <h2 class="section-title">讨论</h2>
-      <p class="subtle mt-2">讨论区由 GitHub Discussions 提供；加载后将遵循本站主题。</p>
+    <section class="giscus-section" data-giscus-root>
+      <h2>讨论</h2>
+      <p>讨论区由 GitHub Discussions 提供，加载后跟随本站主题。</p>
     </section>
   )
 }
@@ -49,3 +49,22 @@ const enabled = repo && repoId && category && categoryId;
     });
   })();
 </script>
+
+<style>
+  .giscus-section {
+    margin-top: 3rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 2rem;
+  }
+
+  .giscus-section h2 {
+    font-size: 1.125rem;
+    font-weight: 650;
+  }
+
+  .giscus-section p {
+    margin-block: 0.25rem 1.25rem;
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+</style>

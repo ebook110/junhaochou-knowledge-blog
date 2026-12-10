@@ -22,7 +22,7 @@ npm.cmd run test
 
 ## 内容维护
 
-文章位于 `src/content/articles/`，研究与项目分别位于 `src/content/research/` 和 `src/content/projects/`，统一由 `src/content.config.ts` 的 Zod schema 校验。新增内容前阅读 [CONTENT_GUIDE.md](CONTENT_GUIDE.md)。站点名称、导航、分类、四个展示领域和公开链接集中在 `src/data/site.ts`；可选评论与统计变量只放在 `.env.example` 指定的位置。
+文章位于 `src/content/articles/`，研究与项目分别位于 `src/content/research/` 和 `src/content/projects/`，统一由 `src/content.config.ts` 的 Zod schema 校验。新增内容前阅读 [CONTENT_GUIDE.md](CONTENT_GUIDE.md)。站点名称、三项导航、四个文章主题、首页“现在”和常用工具集中在 `src/data/site.ts`；可选评论与统计变量只放在 `.env.example` 指定的位置。
 
 ## Content Workflow
 

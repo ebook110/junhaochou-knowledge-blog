@@ -21,16 +21,15 @@ collections:
     delete: true
     extension: mdx
     format: frontmatter
-    slug: "{{slug}}"
+    slug: "{{fields.slug}}"
     preview_path: "articles/{{slug}}"
-    summary: "{{title}} | {{category}} | draft={{draft}} | {{pubDate}}"
-    sortable_fields: [title, category, draft, featured, pubDate, updatedDate, lastVerified]
+    summary: "{{title}} | {{topic}} | draft={{draft}} | {{pubDate}}"
+    sortable_fields: [title, topic, draft, pubDate, updatedDate, lastVerified]
     view_filters:
       - { label: "草稿", field: draft, pattern: true }
       - { label: "已发布", field: draft, pattern: false }
-      - { label: "首页精选", field: featured, pattern: true }
     view_groups:
-      - { label: "分类", field: category }
+      - { label: "主题", field: topic }
       - { label: "草稿状态", field: draft }
     fields:
       - { label: 标题, name: title, widget: string, required: true }
@@ -40,7 +39,8 @@ collections:
           name: slug,
           widget: string,
           required: true,
-          hint: "使用稳定的小写 ASCII 路径。",
+          pattern: ["^[a-z0-9]+(?:-[a-z0-9]+)*$", "使用稳定的小写 ASCII 路径。"],
+          hint: "同时决定文件名与网址，例如 linux-service-checklist。",
         }
       - {
           label: 发布日期,
@@ -60,19 +60,15 @@ collections:
           time_format: false,
           required: false,
         }
-      - label: 分类
-        name: category
+      - label: 主题
+        name: topic
         widget: select
         required: true
         options:
-          - { label: "VPS 与建站", value: vps }
-          - { label: "Sub2API 与 AI", value: sub2api }
-          - { label: "网络与节点", value: network }
-          - { label: "银行卡与 U 卡", value: cards }
-          - { label: "ANSYS 与 Codex", value: ansys }
-          - { label: "Linux 与脚本", value: linux }
-          - { label: "工具与资源", value: tools }
-          - { label: "学习与项目", value: learning }
+          - { label: "科研计算", value: computing }
+          - { label: "工程运维", value: engineering }
+          - { label: "方法与工具", value: methods }
+          - { label: "网络与数字生活", value: digital }
       - {
           label: 标签,
           name: tags,
@@ -89,11 +85,6 @@ collections:
           min: 1,
           required: false,
         }
-      - label: 难度
-        name: difficulty
-        widget: select
-        required: true
-        options: [入门, 进阶, 高级]
       - {
           label: 前置条件,
           name: prerequisites,
@@ -108,9 +99,11 @@ collections:
           required: false,
           field: { label: 环境, name: environmentItem, widget: string },
         }
-      - label: 封面
+      - label: 封面（可选，仅用于社交分享图）
         name: cover
         widget: object
+        required: false
+        collapsed: true
         fields:
           - {
               label: 封面图片,
@@ -126,16 +119,7 @@ collections:
               required: true,
               pattern: ["[\\u4E00-\\u9FFF]", "请填写包含中文的图片替代文本。"],
             }
-          - {
-              label: 焦点位置,
-              name: focal,
-              widget: string,
-              required: false,
-              default: "64% center",
-              hint: "例如：64% center。",
-            }
       - { label: 草稿, name: draft, widget: boolean, required: false, default: false }
-      - { label: 首页精选, name: featured, widget: boolean, required: false, default: false }
       - { label: 显示目录, name: toc, widget: boolean, required: false, default: true }
       - {
           label: 最后验证日期,
@@ -146,7 +130,6 @@ collections:
           time_format: false,
           required: false,
         }
-      - { label: 作者, name: author, widget: string, required: false, default: JunhaoChou }
       - { label: Canonical URL, name: canonical, widget: string, required: false }
       - { label: 风险或免责声明, name: disclaimer, widget: text, required: false }
       - {
@@ -172,16 +155,14 @@ collections:
     delete: true
     extension: mdx
     format: frontmatter
-    slug: "{{slug}}"
+    slug: "{{fields.slug}}"
     preview_path: "research/{{slug}}"
-    summary: "{{title}} | {{domain}} | {{status}}"
-    sortable_fields: [title, domain, status, featured, order, updatedDate, lastVerified]
+    summary: "{{title}} | {{status}}"
+    sortable_fields: [title, status, order, updatedDate, lastVerified]
     view_filters:
       - { label: "草稿", field: draft, pattern: true }
       - { label: "已公开", field: draft, pattern: false }
-      - { label: "首页精选", field: featured, pattern: true }
     view_groups:
-      - { label: "领域", field: domain }
       - { label: "状态", field: status }
     fields:
       - { label: 标题, name: title, widget: string, required: true }
@@ -193,15 +174,6 @@ collections:
           required: true,
           pattern: ["^[a-z0-9]+(?:-[a-z0-9]+)*$", "使用稳定的小写 ASCII 路径。"],
         }
-      - label: 领域
-        name: domain
-        widget: select
-        required: true
-        options:
-          - { label: "科研计算", value: scientific-computing }
-          - { label: "工程自动化", value: engineering-automation }
-          - { label: "系统与部署", value: systems-deployment }
-          - { label: "网络与数字风险", value: network-risk }
       - label: 状态
         name: status
         widget: select
@@ -265,7 +237,6 @@ collections:
           required: true,
           hint: "明确说明未公开结果、数据和敏感信息的边界。",
         }
-      - { label: 首页精选, name: featured, widget: boolean, required: false, default: false }
       - { label: 展示顺序, name: order, widget: number, value_type: int, min: 1, required: true }
       - { label: 草稿, name: draft, widget: boolean, required: false, default: false }
       - {
@@ -302,16 +273,14 @@ collections:
     delete: true
     extension: mdx
     format: frontmatter
-    slug: "{{slug}}"
+    slug: "{{fields.slug}}"
     preview_path: "projects/{{slug}}"
-    summary: "{{title}} | {{domain}} | {{status}}"
-    sortable_fields: [title, domain, status, featured, order, updatedDate, lastVerified]
+    summary: "{{title}} | {{status}}"
+    sortable_fields: [title, status, order, updatedDate, lastVerified]
     view_filters:
       - { label: "草稿", field: draft, pattern: true }
       - { label: "已公开", field: draft, pattern: false }
-      - { label: "首页精选", field: featured, pattern: true }
     view_groups:
-      - { label: "领域", field: domain }
       - { label: "状态", field: status }
     fields:
       - { label: 标题, name: title, widget: string, required: true }
@@ -323,15 +292,6 @@ collections:
           required: true,
           pattern: ["^[a-z0-9]+(?:-[a-z0-9]+)*$", "使用稳定的小写 ASCII 路径。"],
         }
-      - label: 领域
-        name: domain
-        widget: select
-        required: true
-        options:
-          - { label: "科研计算", value: scientific-computing }
-          - { label: "工程自动化", value: engineering-automation }
-          - { label: "系统与部署", value: systems-deployment }
-          - { label: "网络与数字风险", value: network-risk }
       - label: 状态
         name: status
         widget: select
@@ -392,7 +352,6 @@ collections:
           required: true,
           hint: "明确说明未公开结果、数据、凭据和敏感配置的边界。",
         }
-      - { label: 首页精选, name: featured, widget: boolean, required: false, default: false }
       - { label: 展示顺序, name: order, widget: number, value_type: int, min: 1, required: true }
       - { label: 草稿, name: draft, widget: boolean, required: false, default: false }
       - {

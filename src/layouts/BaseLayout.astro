@@ -9,7 +9,7 @@ type PagefindType = "article" | "research" | "project";
 
 interface PagefindConfig {
   type: PagefindType;
-  domain?: string;
+  topic?: string;
   tags?: string[];
   series?: string;
 }
@@ -31,7 +31,7 @@ const {
   description = site.description,
   canonical,
   image = "/images/covers/hero-engineering.webp",
-  imageAlt = "JunhaoChou 材料研究、计算方法与工程实践知识库",
+  imageAlt = "JunhaoChou：材料研究、计算方法与工程实践",
   ogType = "website",
   jsonLd,
   pagefind,
@@ -52,8 +52,8 @@ const serializedSchemas = schemas.map((schema) =>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1016" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)" />
     {robots && <meta name="robots" content={robots} />}
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -79,10 +79,10 @@ const serializedSchemas = schemas.map((schema) =>
           <meta data-pagefind-meta="type" content={pagefind.type} />
           <meta data-pagefind-meta="image" content={image} />
           <meta data-pagefind-filter="type" content={pagefind.type} />
-          {pagefind.domain && (
+          {pagefind.topic && (
             <>
-              <meta data-pagefind-meta="domain" content={pagefind.domain} />
-              <meta data-pagefind-filter="domain" content={pagefind.domain} />
+              <meta data-pagefind-meta="topic" content={pagefind.topic} />
+              <meta data-pagefind-filter="topic" content={pagefind.topic} />
             </>
           )}
           {pagefind.series && <meta data-pagefind-filter="series" content={pagefind.series} />}
@@ -138,11 +138,11 @@ const serializedSchemas = schemas.map((schema) =>
   </head>
   <body>
     <!--
-      THESIS: A research index, not a generic SaaS hero or a grid of interchangeable icon cards.
-      OWN-WORLD: Cool paper-like surfaces, near-black type, hairline rules, small corners, and one cobalt route marker.
-      STORY: Recognize JunhaoChou's materials-and-computation practice, inspect the methods, then enter research, projects, or articles.
-      FIRST VIEWPORT: Compact navigation above a 52/48 statement-and-method matrix; two actions sit below the statement and a tensile profile anchors the next fold.
-      FORM: Approved Research Index Sheet, first grounded direction, seed cd50028b.
+      THESIS: A researcher's notebook that happens to be public, not a portfolio template or a dashboard.
+      OWN-WORLD: Warm paper, near-black ink, one vermilion accent, serif dates, hairline rules and labels set in the margin.
+      STORY: Meet JunhaoChou in one paragraph, see the current work, then read.
+      FIRST VIEWPORT: Three-item navigation above a short first-person introduction and the "现在" ledger.
+      FORM: V4 Research Notebook, December 2026.
       FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
     -->
     <a class="skip-link" href="#main-content">跳到主要内容</a>

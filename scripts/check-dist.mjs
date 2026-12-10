@@ -41,11 +41,39 @@ function meta(content, property) {
 const allFiles = await files(root);
 const htmlFiles = allFiles.filter((file) => file.endsWith(".html"));
 let pagefindBodies = 0;
+const redirectRoutes = [];
+
+// V4 merged sections; each legacy route must still resolve through a redirect page.
+const expectedRedirects = {
+  "projects/index.html": "/research/#projects",
+  "categories/index.html": "/articles/",
+  "tools/index.html": "/about/#tools",
+  "friends/index.html": "/about/#friends",
+  "categories/vps/index.html": "/articles/?topic=engineering",
+  "categories/ansys/index.html": "/articles/?topic=computing",
+  "categories/learning/index.html": "/articles/?topic=methods",
+  "categories/cards/index.html": "/articles/?topic=digital",
+};
 
 for (const file of htmlFiles) {
   const content = await readFile(file, "utf8");
   const route = relative(root, file).replaceAll("\\", "/");
   const isAdmin = route === "admin/index.html";
+  const refresh = content.match(
+    /<meta\s+http-equiv=["']refresh["'][^>]*content=["']\d+;\s*url=([^"']+)["']/iu,
+  );
+
+  if (refresh) {
+    redirectRoutes.push(route);
+    const expected = expectedRedirects[route];
+    if (expected && refresh[1].replaceAll("&amp;", "&") !== expected) {
+      fail(file, `redirects to ${refresh[1]} instead of ${expected}`);
+    }
+    if (!/<meta\s+name=["']robots["'][^>]*noindex/iu.test(content)) {
+      fail(file, "redirect page must be noindex");
+    }
+    continue;
+  }
 
   if (content.includes("data-pagefind-body")) pagefindBodies += 1;
   if (!isAdmin) {
@@ -73,8 +101,14 @@ if (pagefindBodies !== 14) {
 
 const homepagePath = join(root, "index.html");
 const homepage = await readFile(homepagePath, "utf8");
-if (!homepage.includes("FINISH: unreviewed and undocumented is unfinished")) {
-  fail(homepagePath, "Impeccable direction contract was removed by the build");
+if (!homepage.includes("FORM: V4 Research Notebook")) {
+  fail(homepagePath, "V4 design direction contract was removed by the build");
+}
+for (const route of Object.keys(expectedRedirects)) {
+  if (!redirectRoutes.includes(route)) failures.push(`Missing legacy redirect page: ${route}`);
+}
+if (allFiles.some((file) => /\.(glb|blend)$/iu.test(file))) {
+  failures.push("dist contains 3D model files; V4 removed the 3D introduction.");
 }
 if (/unpkg\.com|fonts\.googleapis\.com/iu.test(homepage)) {
   fail(homepagePath, "homepage contains a forbidden floating CDN or external font");
@@ -131,6 +165,11 @@ for (const sitemapFile of sitemapFiles) {
   if (/https:\/\/junhaochou\.com\/admin\//u.test(sitemapContent)) {
     fail(sitemapFile, "admin route must not be discoverable through the sitemap");
   }
+  if (
+    /https:\/\/junhaochou\.com\/(projects|categories|tools|friends)\/<\/loc>/u.test(sitemapContent)
+  ) {
+    fail(sitemapFile, "legacy redirect routes must not be listed in the sitemap");
+  }
 }
 
 if (failures.length > 0) {
@@ -141,5 +180,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Distribution validation passed: ${htmlFiles.length} HTML files, ${pagefindBodies} canonical Pagefind bodies, ${(homepageGzipBytes / 1024).toFixed(1)} KiB initial JS gzip.`,
+  `Distribution validation passed: ${htmlFiles.length} HTML files (${redirectRoutes.length} legacy redirects), ${pagefindBodies} canonical Pagefind bodies, ${(homepageGzipBytes / 1024).toFixed(1)} KiB initial JS gzip.`,
 );

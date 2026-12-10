@@ -1,62 +1,37 @@
 ---
-import { ArrowUpRight, Github, Mail } from "lucide-astro";
-import { site } from "../data/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-
-const coordinates = [
-  { label: "研究对象", value: "VNbTaTiZr 难熔高熵合金" },
-  { label: "计算方法", value: "LAMMPS 拉伸与微观结构分析" },
-  { label: "数据方法", value: "UTS 预测、验证与可解释分析" },
-  { label: "工程实践", value: "静态知识系统与自动化交付" },
-];
+import { site, tools } from "../data/site";
 
 const workflow = [
-  {
-    title: "定义问题",
-    description: "先明确材料对象、变量、适用范围与需要回答的工程问题。",
-  },
-  {
-    title: "建立方法链",
-    description: "把模拟、数据处理、模型比较和后处理组织成可复核步骤。",
-  },
+  { title: "定义问题", description: "先说清材料对象、变量、适用范围，以及到底要回答什么。" },
+  { title: "建立方法链", description: "把模拟、数据处理、模型比较和后处理排成可复核的步骤。" },
   {
     title: "验证与解释",
-    description: "同时检查计算质量、预测可靠性与材料机理是否彼此一致。",
+    description: "同时检查计算质量、预测可靠性，以及它们与材料机理是否一致。",
   },
-  {
-    title: "沉淀为系统",
-    description: "用 Git、类型化内容和自动验证保留条件、版本与公开边界。",
-  },
+  { title: "沉淀为系统", description: "用 Git、类型化内容和自动检查，保留条件、版本与公开边界。" },
 ];
 
-const contentPaths = [
-  {
-    href: "/research/",
-    title: "研究",
-    description: "查看问题、方法、工具与公开边界。",
-  },
-  {
-    href: "/projects/",
-    title: "项目",
-    description: "查看可追溯的研究和工程工作流。",
-  },
-  {
-    href: "/articles/",
-    title: "文章",
-    description: "浏览长期维护的技术记录与教程。",
-  },
-];
-const pageDescription = "了解 JunhaoChou 的材料研究、计算方法、工程实践与公开写作原则。";
+const pageDescription = "关于 JunhaoChou：研究方向、工作方法、公开边界、常用工具与联系方式。";
 const pageUrl = new URL("/about/", site.url).toString();
 const jsonLd = [
   {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: site.name,
+    "@type": "ProfilePage",
     url: pageUrl,
-    description: site.description,
-    sameAs: [site.github],
-    knowsAbout: ["VNbTaTiZr 难熔高熵合金", "分子动力学模拟", "极限抗拉强度机器学习", "工程自动化"],
+    mainEntity: {
+      "@type": "Person",
+      name: site.name,
+      url: site.url,
+      description: site.description,
+      sameAs: [site.github],
+      knowsAbout: [
+        "VNbTaTiZr 难熔高熵合金",
+        "分子动力学模拟",
+        "极限抗拉强度机器学习",
+        "工程自动化",
+      ],
+    },
   },
   {
     "@context": "https://schema.org",
@@ -70,405 +45,239 @@ const jsonLd = [
 ---
 
 <BaseLayout title="关于" description={pageDescription} ogType="profile" jsonLd={jsonLd}>
-  <div class="container about-page">
-    <header class="about-intro">
-      <div class="about-intro-copy">
-        <h1>关于 {site.name}</h1>
-        <p class="about-lead">
-          我是一名会写代码的材料研究者，关注难熔高熵合金的微观变形、力学响应与数据解释，也把研究中形成的方法延伸到工程系统和长期知识管理。
-        </p>
-        <p class="profile-line">{site.profile}</p>
-      </div>
-
-      <dl class="coordinate-index">
-        {
-          coordinates.map((coordinate) => (
-            <div>
-              <dt>{coordinate.label}</dt>
-              <dd>{coordinate.value}</dd>
-            </div>
-          ))
-        }
-      </dl>
+  <div class="container page">
+    <header class="page-head">
+      <h1 class="page-title">关于 {site.name}</h1>
+      <p class="page-lead">
+        我是一名会写代码的材料研究者，关注难熔高熵合金的微观变形、力学响应与数据解释，也把研究中形成的方法延伸到工程系统和长期知识管理。
+      </p>
     </header>
 
-    <section class="about-narrative" aria-labelledby="about-narrative-title">
-      <header>
-        <h2 id="about-narrative-title">研究与工程如何连接</h2>
-      </header>
-      <div class="narrative-copy">
+    <section class="ledger about-first" aria-labelledby="story-title">
+      <h2 class="ledger-label" id="story-title">在做什么</h2>
+      <div class="ledger-body about-prose">
         <p>
           当前研究围绕 VNbTaTiZr（Nb-Ta-Ti-V-Zr）难熔高熵合金展开：从势函数核对、LAMMPS
-          拉伸模拟，到位错、孪晶和结构演化分析，目标是把原子尺度变化与宏观力学响应放在同一条证据链中理解。
+          拉伸模拟，到位错、孪晶和结构演化分析，目标是把原子尺度的变化与宏观力学响应放进同一条证据链里理解。
         </p>
         <p>
-          数据工作关注 UTS 的预测与解释。GPR、XGBoost、SVR、随机森林、RFECV 和 SHAP
-          不只是提高预测精度的工具，也用于检查特征作用是否符合材料机理、模型判断是否能够被复核。
+          数据工作关注极限抗拉强度（UTS）的预测与解释。GPR、XGBoost、SVR、随机森林、RFECV 和 SHAP
+          不只是提高精度的工具，也用来检查特征作用是否符合材料机理、模型判断能否被复核。
         </p>
         <p>
-          工程实践承担另一部分工作：把脚本、内容、部署和验证组织成稳定系统。这个网站因此既是公开知识库，也是一个持续接受类型检查、静态搜索和可回滚发布约束的工程项目。
+          工程实践是另一半：把脚本、内容、部署和验证组织成稳定的系统。这个网站既是公开笔记，也是一个持续接受类型检查、静态搜索和可回滚发布约束的工程项目。
         </p>
       </div>
     </section>
 
-    <section class="workflow-section" aria-labelledby="workflow-title">
-      <header>
-        <h2 id="workflow-title">工作方法</h2>
-        <p>从问题定义到公开记录，顺序本身就是质量控制的一部分。</p>
-      </header>
-      <ol>
+    <section class="ledger" aria-labelledby="method-title">
+      <h2 class="ledger-label" id="method-title">工作方法</h2>
+      <ol class="ledger-body method-list">
         {
           workflow.map((step, index) => (
             <li>
-              <span class="workflow-index">{String(index + 1).padStart(2, "0")}</span>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
+              <span class="method-index" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </div>
             </li>
           ))
         }
       </ol>
     </section>
 
-    <section class="public-boundary" aria-labelledby="public-boundary-title">
-      <h2 id="public-boundary-title">公开边界与写作原则</h2>
-      <div>
+    <section class="ledger" aria-labelledby="boundary-title">
+      <h2 class="ledger-label" id="boundary-title">公开边界</h2>
+      <div class="ledger-body about-prose">
         <p>
           本站公开研究问题、方法、工具、复现思路和已经适合发布的技术记录，不公开未发表的实验或模拟结果、完整参数矩阵、候选配方、敏感研究文件、访问凭据或服务器信息。
         </p>
         <p>
-          涉及金融、隐私、网络服务与服务器的内容，以合法使用、风险识别、合规说明、常规部署和故障排查为边界。不能被当前证据支持的结论会明确保留不确定性。
+          涉及金融、隐私、网络服务与服务器的内容，以合法使用、风险识别、合规说明、常规部署和故障排查为边界。当前证据不能支持的结论，会明确保留不确定性。
         </p>
       </div>
     </section>
 
-    <section class="about-next" aria-labelledby="about-next-title">
-      <div>
-        <h2 id="about-next-title">继续了解</h2>
-        <nav class="content-paths" aria-label="继续浏览">
-          {
-            contentPaths.map((path) => (
-              <a href={path.href}>
-                <span>
-                  <strong>{path.title}</strong>
-                  <small>{path.description}</small>
-                </span>
-                <ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+    <section class="ledger" id="tools" aria-labelledby="tools-title">
+      <h2 class="ledger-label" id="tools-title">
+        常用工具<small>均链接到官方来源</small>
+      </h2>
+      <ul class="ledger-body tool-list">
+        {
+          tools.map((tool) => (
+            <li>
+              <a href={tool.href} target="_blank" rel="noreferrer">
+                {tool.name}
               </a>
-            ))
-          }
-        </nav>
-      </div>
+              <span>{tool.description}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
 
-      <aside class="contact-panel" aria-labelledby="contact-title">
-        <h2 id="contact-title">联系与协作</h2>
-        <p>如需讨论材料计算、数据分析、工程系统或本站内容，可通过公开渠道联系。</p>
-        <div class="contact-actions">
-          <a href={site.github} target="_blank" rel="noreferrer">
-            <Github class="h-4 w-4" aria-hidden="true" />
-            GitHub
-          </a>
-          <a href={`mailto:${site.email}`}>
-            <Mail class="h-4 w-4" aria-hidden="true" />
-            联系邮箱
-          </a>
-        </div>
-      </aside>
+    <section class="ledger" id="contact" aria-labelledby="contact-title">
+      <h2 class="ledger-label" id="contact-title">联系</h2>
+      <div class="ledger-body about-prose">
+        <p>想讨论材料计算、数据分析、工程系统或本站内容，欢迎通过邮件或 GitHub 联系。</p>
+        <dl class="contact-list">
+          <div>
+            <dt>邮件</dt>
+            <dd><a href={`mailto:${site.email}`}>{site.email}</a></dd>
+          </div>
+          <div>
+            <dt>GitHub</dt>
+            <dd>
+              <a href={site.github} target="_blank" rel="noreferrer">
+                {site.github.replace("https://", "")}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>订阅</dt>
+            <dd><a href="/rss.xml">RSS</a></dd>
+          </div>
+        </dl>
+        <p id="friends" class="friends-note">
+          友情链接人工维护，只收录内容合法、稳定、有明确技术或学习价值的站点，不做商业互推。交换友链请发邮件说明站点与主题。
+        </p>
+      </div>
     </section>
   </div>
 </BaseLayout>
 
 <style>
-  .about-page {
-    padding-block: clamp(3.5rem, 7vw, 6.25rem);
+  .about-first {
+    margin-top: clamp(2rem, 5vw, 3rem);
   }
 
-  .about-intro {
-    display: grid;
-    gap: clamp(2.75rem, 6vw, 6rem);
-    align-items: end;
-    border-bottom: 1px solid var(--site-line-strong);
-    padding-bottom: clamp(3rem, 6vw, 5rem);
-  }
-
-  .about-intro-copy {
-    max-width: 48rem;
-  }
-
-  h1 {
-    color: var(--site-ink);
-    font-size: clamp(2.8rem, 6.6vw, 5rem);
-    font-weight: 730;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-
-  .about-lead {
-    max-width: 43rem;
-    margin-top: 1.75rem;
-    color: var(--site-ink-soft);
-    font-size: clamp(1.05rem, 1.6vw, 1.18rem);
-    line-height: 1.85;
-  }
-
-  .profile-line {
-    margin-top: 1.4rem;
-    color: var(--site-muted);
-    font-size: 0.84rem;
-    line-height: 1.7;
-  }
-
-  .coordinate-index {
-    border-top: 1px solid var(--site-line-strong);
-  }
-
-  .coordinate-index > div {
-    display: grid;
-    grid-template-columns: 5.2rem minmax(0, 1fr);
-    gap: 1rem;
-    border-bottom: 1px solid var(--site-line);
-    padding-block: 0.85rem;
-  }
-
-  .coordinate-index dt {
-    color: var(--site-faint);
-    font-size: 0.72rem;
-    font-weight: 650;
-  }
-
-  .coordinate-index dd {
-    color: var(--site-ink-soft);
-    font-size: 0.84rem;
-    font-weight: 620;
-    line-height: 1.55;
-  }
-
-  .about-narrative,
-  .public-boundary {
-    display: grid;
-    gap: 1.75rem;
-    margin-top: clamp(5rem, 10vw, 8.5rem);
-  }
-
-  .about-narrative h2,
-  .workflow-section h2,
-  .public-boundary h2,
-  .about-next h2 {
-    color: var(--site-ink);
-    font-size: clamp(1.45rem, 2.5vw, 1.9rem);
-    font-weight: 690;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
-  }
-
-  .narrative-copy {
-    display: grid;
-    gap: 1.25rem;
-    max-width: 75ch;
-  }
-
-  .narrative-copy p,
-  .public-boundary p {
-    color: var(--site-ink-soft);
-    font-size: 1rem;
+  .about-prose p {
+    color: var(--ink-soft);
     line-height: 1.95;
   }
 
-  .workflow-section {
-    margin-top: clamp(5rem, 10vw, 8.5rem);
+  .about-prose p + p {
+    margin-top: 1rem;
   }
 
-  .workflow-section > header {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    border-bottom: 1px solid var(--site-line-strong);
-    padding-bottom: 1rem;
-  }
-
-  .workflow-section > header p {
-    max-width: 32rem;
-    color: var(--site-muted);
-    font-size: 0.85rem;
-    line-height: 1.7;
-  }
-
-  .workflow-section ol {
-    display: grid;
-    border-bottom: 1px solid var(--site-line);
-    list-style: none;
-  }
-
-  .workflow-section li {
-    min-width: 0;
-    border-bottom: 1px solid var(--site-line);
-    padding: 1.4rem 0;
-  }
-
-  .workflow-section li:last-child {
-    border-bottom: 0;
-  }
-
-  .workflow-index {
-    color: var(--site-cobalt);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 650;
-  }
-
-  .workflow-section h3 {
-    margin-top: 1.1rem;
-    color: var(--site-ink);
-    font-size: 1rem;
-    font-weight: 680;
-  }
-
-  .workflow-section li p {
-    margin-top: 0.65rem;
-    color: var(--site-muted);
-    font-size: 0.84rem;
-    line-height: 1.7;
-  }
-
-  .public-boundary {
-    border-block: 1px solid var(--site-line-strong);
-    padding-block: clamp(2rem, 5vw, 3.5rem);
-  }
-
-  .public-boundary > div {
+  .method-list {
     display: grid;
     gap: 1.25rem;
-    max-width: 75ch;
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
-  .about-next {
+  @media (min-width: 640px) {
+    .method-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 2rem;
+    }
+  }
+
+  .method-list li {
     display: grid;
-    gap: clamp(3rem, 7vw, 6rem);
-    margin-top: clamp(5rem, 10vw, 8.5rem);
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.5rem;
   }
 
-  .content-paths {
-    margin-top: 1.25rem;
-    border-top: 1px solid var(--site-line-strong);
+  .method-index {
+    color: var(--accent);
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    font-variant-numeric: oldstyle-nums;
+    line-height: 1.6;
   }
 
-  .content-paths a {
-    display: flex;
-    min-height: 72px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    border-bottom: 1px solid var(--site-line);
-    color: var(--site-ink);
-    text-decoration: none;
+  .method-list h3 {
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
   }
 
-  .content-paths a:hover {
-    color: var(--site-cobalt);
-  }
-
-  .content-paths strong,
-  .content-paths small {
-    display: block;
-  }
-
-  .content-paths strong {
-    font-size: 0.95rem;
-    font-weight: 680;
-  }
-
-  .content-paths small {
-    margin-top: 0.3rem;
-    color: var(--site-muted);
-    font-size: 0.78rem;
-    line-height: 1.5;
-  }
-
-  .contact-panel {
-    align-self: start;
-    border-block: 1px solid var(--site-line-strong);
-    padding-block: 1.5rem;
-  }
-
-  .contact-panel > p {
-    max-width: 31rem;
-    margin-top: 0.85rem;
-    color: var(--site-muted);
-    font-size: 0.88rem;
+  .method-list p {
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
     line-height: 1.75;
   }
 
-  .contact-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 1.5rem;
+  .tool-list {
+    display: grid;
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
-  .contact-actions a {
+  .tool-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    border-bottom: 1px dotted var(--rule-strong);
+  }
+
+  .tool-list a {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    gap: 0.5rem;
-    border: 1px solid var(--site-line-strong);
-    border-radius: var(--site-radius);
-    padding-inline: 0.9rem;
-    color: var(--site-ink-soft);
-    font-size: 0.82rem;
-    font-weight: 650;
+    color: var(--ink);
+    font-weight: 600;
     text-decoration: none;
   }
 
-  .contact-actions a:hover {
-    border-color: var(--site-cobalt);
-    background: var(--site-cobalt-soft);
-    color: var(--site-cobalt);
+  .tool-list a::after {
+    margin-left: 0.3rem;
+    color: var(--faint);
+    font-size: 0.75rem;
+    content: "↗";
   }
 
-  @media (min-width: 820px) {
-    .workflow-section ol {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .workflow-section li {
-      border-right: 1px solid var(--site-line);
-      border-bottom: 0;
-      padding: 1.5rem;
-    }
-
-    .workflow-section li:first-child {
-      padding-left: 0;
-    }
-
-    .workflow-section li:last-child {
-      border-right: 0;
-      padding-right: 0;
-    }
+  .tool-list a:hover {
+    color: var(--accent);
   }
 
-  @media (min-width: 900px) {
-    .about-intro {
-      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
-    }
-
-    .about-narrative,
-    .public-boundary {
-      grid-template-columns: minmax(220px, 0.65fr) minmax(0, 1.35fr);
-      gap: clamp(3rem, 7vw, 7rem);
-    }
-
-    .about-next {
-      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-    }
+  .tool-list span {
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 
-  @media (max-width: 640px) {
-    .workflow-section > header {
-      display: block;
-    }
+  .contact-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+  }
 
-    .workflow-section > header p {
-      margin-top: 0.65rem;
-    }
+  .contact-list div {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .contact-list dt {
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  .contact-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-list a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--accent);
+  }
+
+  .friends-note {
+    margin-top: 1.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
   }
 </style>

@@ -1,35 +1,84 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getPublishedArticles } from "../../utils/articles";
+import {
+  articleHref,
+  bySeries,
+  getPublishedArticles,
+  seriesHref,
+  seriesNames,
+} from "../../utils/articles";
+
 const articles = await getPublishedArticles();
-const series = [
-  ...new Set(articles.map((article) => article.data.series).filter(Boolean)),
-] as string[];
+const series = seriesNames(articles).map((name) => ({ name, items: bySeries(articles, name) }));
 ---
 
-<BaseLayout title="系列教程" description="按前置顺序组织的技术教程。"
-  ><div class="container py-10">
-    <p class="subtle">按顺序阅读，按主题复用</p><h1
-      class="mt-1 text-3xl font-bold text-slate-900 dark:text-white"
-    >
-      系列教程
-    </h1><div class="mt-7 grid gap-4 md:grid-cols-2">
+<BaseLayout title="系列" description="需要按顺序阅读的成组文章。">
+  <div class="container page">
+    <header class="page-head">
+      <p class="eyebrow"><a href="/articles/">文章</a></p>
+      <h1 class="page-title">系列</h1>
+      <p class="page-lead">
+        系列把需要按顺序阅读的文章串起来；跨主题的补充阅读放在每篇文章末尾的“相关内容”。
+      </p>
+    </header>
+    <div class="series-stack">
       {
-        series.map((name) => (
-          <a
-            class="surface p-5 hover:border-blue-400"
-            href={`/series/${encodeURIComponent(name)}/`}
-          >
-            <>
-              <h2 class="font-semibold text-slate-900 dark:text-white">{name}</h2>
-              <p class="mt-2 text-sm text-slate-500">
-                {articles.filter((article) => article.data.series === name).length}{" "}
-                个步骤，附环境与验证信息。
-              </p>
-            </>
-          </a>
+        series.map((group, index) => (
+          <section class="ledger" aria-labelledby={`series-${index}`}>
+            <h2 class="ledger-label series-name" id={`series-${index}`}>
+              <a href={seriesHref(group.name)}>{group.name}</a>
+              <small>{group.items.length} 篇</small>
+            </h2>
+            <ol class="ledger-body series-steps">
+              {group.items.map((article) => (
+                <li>
+                  <a href={articleHref(article)}>{article.data.title}</a>
+                </li>
+              ))}
+            </ol>
+          </section>
         ))
       }
     </div>
-  </div></BaseLayout
->
+  </div>
+</BaseLayout>
+
+<style>
+  .eyebrow a {
+    text-decoration: none;
+  }
+
+  .series-stack {
+    margin-top: 2rem;
+  }
+
+  .series-name a {
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+
+  .series-steps {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding-left: 1.5rem;
+    list-style: decimal;
+    color: var(--faint);
+  }
+
+  .series-steps li::marker {
+    font-family: var(--font-serif);
+  }
+
+  .series-steps a {
+    display: inline-block;
+    padding-block: 0.4rem;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .series-steps a:hover {
+    color: var(--accent);
+  }
+</style>

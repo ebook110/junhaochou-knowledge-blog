@@ -1,32 +1,43 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getPublishedArticles } from "../../utils/articles";
-const articles = await getPublishedArticles();
-const tags = [...new Set(articles.flatMap((article) => article.data.tags))].sort((a, b) =>
-  a.localeCompare(b, "zh-CN"),
-);
+import { getPublishedArticles, tagCounts, tagHref } from "../../utils/articles";
+
+const tags = tagCounts(await getPublishedArticles());
 ---
 
-<BaseLayout title="标签" description="按具体技术对象和概念浏览文章。"
-  ><div class="container py-10">
-    <p class="subtle">具体对象、工具与方法</p><h1
-      class="mt-1 text-3xl font-bold text-slate-900 dark:text-white"
-    >
-      标签
-    </h1><div class="mt-7 flex flex-wrap gap-3">
+<BaseLayout title="标签" description="按具体的工具、对象和概念浏览文章。">
+  <div class="container page">
+    <header class="page-head">
+      <p class="eyebrow"><a href="/articles/">文章</a></p>
+      <h1 class="page-title">标签</h1>
+      <p class="page-lead">标签对应文章里具体的工具、对象和概念；数字是使用该标签的文章数。</p>
+    </header>
+    <div class="chip-row tag-cloud">
       {
-        tags.map((tag) => (
-          <a
-            class="surface px-4 py-3 text-sm text-slate-700 hover:border-blue-400 hover:text-blue-600 dark:text-slate-200"
-            href={`/tags/${tag}/`}
-          >
-            {tag}
-            <span class="ml-2 text-slate-400">
-              {articles.filter((article) => article.data.tags.includes(tag)).length}
-            </span>
+        tags.map((item) => (
+          <a class="chip" href={tagHref(item.tag)}>
+            {item.tag}
+            <span class="tag-count">{item.count}</span>
           </a>
         ))
       }
     </div>
-  </div></BaseLayout
->
+  </div>
+</BaseLayout>
+
+<style>
+  .eyebrow a {
+    text-decoration: none;
+  }
+
+  .tag-cloud {
+    margin-top: 2rem;
+    max-width: var(--measure);
+  }
+
+  .tag-count {
+    margin-left: 0.4rem;
+    color: var(--faint);
+    font-size: 0.75rem;
+  }
+</style>

@@ -6,17 +6,17 @@ Claude Code 接手整个网站的开发和维护。用中文与站长沟通，�
 
 ## 首次接手
 
-在 Claude 桌面版的 Code 中选择本地环境“我的个人网站”。维护当前 V3 时，在发送新会话的第一条任务前取消勾选“工作树”。已有独立工作树的会话可用 `git worktree list --porcelain` 定位 `main` 的原目录，在那里核对资产、编辑和测试。
+在 Claude 桌面版的 Code 中选择本地环境“我的个人网站”。在发送新会话的第一条任务前取消勾选“工作树”，未提交的改动只在原目录中。已有独立工作树的会话可用 `git worktree list --porcelain` 定位 `main` 的原目录，在那里核对资产、编辑和测试。
 
 1. 在用户指定的原工作目录执行 `git status --short --branch`。根目录 `.codex/PROJECT_MEMORY.md` 顶部是交接状态。`task_plan.md` 和 `notes.md` 保存实施过程，旧发布清单按其日期理解。
-2. 核对 `src/data/profile.ts` 中的活动模型地址，并检查对应的 `public/models/` 文件和 `assets/avatar/` 中的 Blender 源文件。交接时 V3 功能包含未提交文件，新克隆和单独的 Git 工作树可能缺少它们。
-3. 按任务选择入口。页面和交互见 `src/pages/`、`src/components/`、`src/scripts/`，内容与数据约束见 `src/content/`、`src/content.config.ts`，产品与视觉约定见 `PRODUCT.md`、`DESIGN.md`。人物模型的编辑与导出步骤见 `assets/avatar/README.md`。
+2. 当前为 V4“研究笔记本”版（2026-12）：三项导航、单一 `topic` 分类、无 3D 人物。V3 的 3D 介绍保存在本地分支 `backup/v3-profile`，Blender 源文件留在被 Git 忽略的 `assets/avatar/`。
+3. 按任务选择入口。页面和交互见 `src/pages/`、`src/components/`、`src/scripts/`，内容与数据约束见 `src/content/`、`src/content.config.ts`，产品与视觉约定见 `PRODUCT.md`、`DESIGN.md`，发文字段见 `CONTENT_GUIDE.md`。首页“现在”与导航在 `src/data/site.ts`。
 
 ## 本地运行和验收
 
-在 Windows 项目终端使用 Node.js 24 和 `npm.cmd`。已有依赖可直接运行 `npm.cmd run dev` 预览。个人介绍在页眉头像和 `/about/` 都有入口。
+在 Windows 项目终端使用 Node.js 24 和 `npm.cmd`。已有依赖可直接运行 `npm.cmd run dev` 预览。
 
-有源码变更时运行 `npm.cmd run format:check`、`npm.cmd run lint` 和 `npm.cmd test`。`test` 会执行 Astro 检查、内容和密钥校验、静态构建、链接与产物检查，并自行启动临时服务器运行 Playwright。模型专项测试可在构建后运行 `npm.cmd run test:e2e -- tests/profile.spec.ts`。
+有源码变更时运行 `npm.cmd run format:check`、`npm.cmd run lint` 和 `npm.cmd test`。`test` 会执行 Astro 检查、内容和密钥校验、静态构建、链接与产物检查，并自行启动临时服务器运行 Playwright。性能可在构建后用 `node scripts/serve-dist.mjs --port 4329` 起服务，再运行 `node scripts/check-web-vitals.mjs http://127.0.0.1:4329`。
 
 ## 运维与协作
 

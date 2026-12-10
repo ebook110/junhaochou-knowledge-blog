@@ -1,134 +1,86 @@
 ---
-import { Github, Mail, Rss } from "lucide-astro";
-import { navigation, site } from "../data/site";
+import { site } from "../data/site";
 
 const year = new Date().getFullYear();
+const links = [
+  { href: "/rss.xml", label: "RSS" },
+  { href: site.github, label: "GitHub", external: true },
+  { href: `mailto:${site.email}`, label: "邮件" },
+  { href: "/search/", label: "搜索" },
+];
 ---
 
 <footer class="site-footer">
-  <div class="container footer-main">
-    <div class="footer-identity">
-      <p class="footer-wordmark">{site.name}</p>
-      <p class="footer-description">{site.description}</p>
-    </div>
-
-    <nav class="footer-navigation" aria-label="页脚导航">
-      {navigation.slice(1).map((item) => <a href={item.href}>{item.label}</a>)}
+  <div class="container footer-row">
+    <p class="footer-sign">
+      <span class="footer-name">{site.name}</span>
+      <span>© {year} · 内容以 Git 管理并持续复核</span>
+    </p>
+    <nav class="footer-links" aria-label="页脚链接">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            target={link.external ? "_blank" : undefined}
+            rel={link.external ? "noreferrer" : undefined}
+          >
+            {link.label}
+          </a>
+        ))
+      }
     </nav>
-
-    <div class="footer-links" aria-label="联系与订阅">
-      <a href={site.github} target="_blank" rel="noreferrer" aria-label="访问 GitHub">
-        <Github class="h-4 w-4" aria-hidden="true" />
-      </a>
-      <a href={`mailto:${site.email}`} aria-label="发送邮件">
-        <Mail class="h-4 w-4" aria-hidden="true" />
-      </a>
-      <a href="/rss.xml" aria-label="订阅 RSS">
-        <Rss class="h-4 w-4" aria-hidden="true" />
-      </a>
-    </div>
-  </div>
-
-  <div class="container footer-meta">
-    <p>© {year} {site.name}</p>
-    <p>内容由 Git 管理 · 静态构建 · 持续复核</p>
   </div>
 </footer>
 
 <style>
   .site-footer {
-    margin-top: clamp(5rem, 9vw, 8.5rem);
-    border-top: 1px solid var(--site-line);
-    background: var(--site-canvas);
+    margin-top: clamp(4rem, 10vw, 7rem);
+    border-top: 1px solid var(--rule);
   }
 
-  .footer-main {
-    display: grid;
-    gap: 1.75rem;
-    align-items: start;
-    padding-block: 2rem;
-  }
-
-  .footer-identity {
-    max-width: 34rem;
-  }
-
-  .footer-wordmark {
-    color: var(--site-ink);
-    font-size: 1rem;
-    font-weight: 740;
-    letter-spacing: -0.025em;
-  }
-
-  .footer-description {
-    margin-top: 0.5rem;
-    color: var(--site-muted);
-    font-size: 0.875rem;
-    line-height: 1.7;
-  }
-
-  .footer-navigation {
+  .footer-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-  }
-
-  .footer-navigation a {
-    display: inline-flex;
-    min-height: 44px;
     align-items: center;
-    color: var(--site-muted);
-    font-size: 0.875rem;
-    text-decoration: none;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem 2rem;
   }
 
-  .footer-navigation a:hover {
-    color: var(--site-cobalt);
+  .footer-sign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    color: var(--faint);
+    font-size: 0.8125rem;
+  }
+
+  .footer-name {
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 600;
   }
 
   .footer-links {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+    margin-left: -0.5rem;
   }
 
   .footer-links a {
-    display: grid;
-    width: 44px;
-    height: 44px;
-    place-items: center;
-    border: 1px solid var(--site-line);
-    border-radius: var(--site-radius);
-    background: var(--site-surface);
-    color: var(--site-muted);
-    transition:
-      border-color 160ms ease,
-      color 160ms ease,
-      background-color 160ms ease;
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    padding-inline: 0.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-decoration: none;
   }
 
   .footer-links a:hover {
-    border-color: var(--site-cobalt);
-    background: var(--site-cobalt-soft);
-    color: var(--site-cobalt);
-  }
-
-  .footer-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-    border-top: 1px solid var(--site-line);
-    padding-block: 1rem 1.4rem;
-    color: var(--site-faint);
-    font-size: 0.75rem;
-    line-height: 1.6;
-  }
-
-  @media (min-width: 768px) {
-    .footer-main {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      align-items: center;
-      padding-block: 2.4rem;
-    }
+    color: var(--accent);
   }
 </style>
