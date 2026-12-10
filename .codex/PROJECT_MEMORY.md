@@ -1,9 +1,36 @@
 # Project Memory
 
-## 当前状态 · V4“研究笔记本”已在本地完成，待站长验收 · 2026-12-09
+## 当前状态 · V5「比特小屋」已本地提交，待推送授权 · 2026-12-10
+
+- 当前活跃任务：无。Claude 的文件认领已解除。
+- 站长决定：完全匿名，站名“比特小屋”；暂用旧域名 junhaochou.com，页面去掉身份；定位为实用教程型科技博客，不含个人研究；素材全部原创。
+- 站长验收预览后授权本地提交：V4.1 + V5 已合并为一次提交 `1247b4a`，在原目录分支 `v4-research-notebook`（V4 的 `3f7283f`、`31e4fc3` 之后），**未推送、未部署**，`main` 未动。`AGENTS.md`、`notes.md`、`task_plan.md` 刻意未纳入。
+- 内容与信息架构：
+  - 导航 5 项：首页 / 归档 / 工具 / 友链 / 关于；7 个 `topic`：software、opensource、server、gadgets、crypto、invest、life。
+  - 删除研究、项目集合及页面，删除 ANSYS 文章与封面；其余 8 篇文章改到新分类，`knowledge-base-method` 去掉“仿真工作流”系列。
+  - 旧地址 `/research/*`、`/projects/*` → `/`，ANSYS 文章 → `/articles/`，`/friends/` → `/links/`，`/categories/*` → 对应分类；Nginx 301 与静态跳转页双保险。
+  - 不再渲染 Giscus 评论（会暴露 GitHub 身份）；`Giscus.astro` 文件保留但未被引用。
+  - 仍含身份的位置：`public/admin/config.yml` 的仓库名（Decap 后台必需，位于 noindex 的 `/admin/`）与域名本身。
+- 视觉与功能：
+  - 原创 SVG 首屏插画（小屋、日/月、星星、0/1 比特）、吉祥物“小比特”、卡通箭头与猫爪光标、画布粒子与点击星星（可关闭，默认跟随减少动态偏好）。
+  - 标题字体换成站酷快乐体，只用于 `.font-display`，构建时子集化约 27 KB；已卸载思源宋体依赖，新增 `@fontsource/zcool-kuaile`。
+  - 比特电台：4 首 Web Audio 原创生成 8-bit 曲目，不自动播放，首次播放才加载引擎。
+  - `/tools/` 四组本地小工具（开发者、VPS 与网络、理财、加密货币），理财与加密货币页显示“不构成投资建议”。`/links/` 友链页不加载第三方图片。
+- 验证（2026-12-10，原目录）：
+  - `format:check` 仅剩 `AGENTS.md` 既有警告；`lint` 通过。
+  - `npm.cmd test` 全绿：astro check 0 错误；内容契约 8 篇 / 7 分类；密钥扫描通过；76 HTML 无断链；dist 检查通过（18 个跳转页、12 个 Pagefind 正文、首屏 JS gzip 4.9 KiB、身份字符串扫描）；Playwright 22 通过、18 按项目跳过。
+  - Web Vitals（限速移动端）：首页 LCP 2172–2348ms，文章页 1596–1804ms，CLS 0，均在 2500ms 预算内，首页余量较小。
+  - 内置浏览器目检：1440px 浅色与深色、375px 首页与移动菜单、加密货币工具页，控制台无错误。
+
+## 历史状态 · V4.1 高级感改版 · 2026-12-09（已被 V5 取代，保留备查）
 
 - 当前活跃任务：无。文件认领已解除。
 - V4 已本地提交到分支 `v4-research-notebook`（`3f7283f`，基于 `main` 的 `3eb6f74`），**未推送、未部署**；`main` 未动。发布时由站长授权：`main` 快进合并该分支后推送。
+- 站长看过 V4 后反馈“太简约，要有高级感”。V4.1 在不增加栏目的前提下做了以下改动，均在 `v4-research-notebook` 分支的工作区中，**尚未提交**：
+  - 宋体标题：思源宋体 600，构建时按实际用字子集化，431 字、67 KB，哈希命名并预加载，脚本为 `scripts/build-display-font.mjs`。
+  - 首页晶格图版（`src/components/LatticePlate.astro`）、数据条、精选文章卡、深墨研究色带、四宫格主题。
+  - 朱红 `JC` 印章、纸面颗粒质感、边注自动编号、新页脚。
+  - 新增开发依赖：`@fontsource/noto-serif-sc`、`subset-font`、`harfbuzzjs`。
 - 工作区仍有三处非 V4 的未提交改动，刻意未纳入提交：`AGENTS.md`（Codex 跨任务协作协议）、`notes.md`、`task_plan.md`（V3 建模过程记录）。
 - 回退点：本地分支 `backup/v3-profile`（`7b89c9c`）保存 V3 全部未提交改动与资产，未推送。Blender 源文件在被 Git 忽略的 `assets/avatar/`。
 - 设计与信息架构：
@@ -16,7 +43,8 @@
 - 验证（2026-12-09，原目录）：
   - `format:check` 仅剩 `AGENTS.md` 既有警告，未改动该文件；`lint` 通过。
   - `npm.cmd test` 全绿：astro check 0/0/0，内容与密钥校验通过，76 HTML（含 12 个跳转页），无断链，dist 检查通过（首屏 JS gzip 3.9 KiB，14 个 Pagefind 正文），Playwright 17 通过、13 按项目跳过。
-  - Web Vitals（390px 限速）：首页 LCP 1016ms，文章页 LCP 1184ms，CLS 0。
+  - Web Vitals（390px 限速）：V4 首页 LCP 1016ms，文章页 1184ms；V4.1 预加载标题字体后分别为 1800ms 和 1548ms，仍在 2500ms 预算内，CLS 0。
+  - V4.1：`npm.cmd test` 全绿（Playwright 17 通过、13 按项目跳过），dist 检查新增标题字体存在、哈希、预加载与 200 KB 预算；1440px 与 390px、浅色与深色目检通过，无横向溢出。
   - 内置浏览器目检：1440px 与 390px，浅色与深色，Ctrl K 搜索，控制台无错误。
 
 ### 接力交接日志
@@ -30,14 +58,29 @@
     - 文档：`PRODUCT.md`、`DESIGN.md`、`CONTENT_GUIDE.md`、`README.md`、`CLAUDE.md`、`docs/website-operations-guide.md`。
   - 删除：V2 旧组件与页面、V3 人物相关源码、脚本、模型和图片。删除前已逐个核对它们已存进 `backup/v3-profile`。
   - 验证：见上文，全部通过。
+- 2026-12-09 · Claude
+  - V4.1 高级感改版。
+  - 改动范围：
+    - 新增 `LatticePlate.astro` 与 `scripts/build-display-font.mjs`。
+    - 修改首页、页眉、页脚、`PostList`、文章页与 `WorkDetail` 标题、`global.css`、`BaseLayout`（字体预加载与设计契约）。
+    - 修改 `check-dist.mjs`，`package.json` 的 build 脚本与开发依赖，`DESIGN.md`。
+  - 验证：见上文。
+- 2026-12-10 · Claude
+  - V5「比特小屋」匿名科技博客改版。
+  - 新增：`Mascot`、`HeroScene`、`SiteEffects`、`MusicPlayer`、`PostCard`、`Sidebar`、`ToolShell` 组件；`src/data/tools.ts`、`src/data/links.ts`；`src/scripts/chiptune.ts`、`src/scripts/tools/{math,ui}.ts`；`/tools/` 五个页面、`/links/`；`public/favicon.svg`、`public/cursors/*.svg`。
+  - 修改：`site.ts`、`content.config.ts`、全部页面与 `global.css`、`BaseLayout`、`Header`、`Footer`、8 篇文章 frontmatter、`astro.config.mjs` 与 `nginx/default.conf` 跳转、CMS 配置、`build-display-font.mjs`、`check-dist.mjs`、`validate-content.mjs`、`check-web-vitals.mjs`、`tests/site.spec.ts`、各说明文档。
+  - 删除：研究与项目内容、页面、`WorkDetail`、`LatticePlate`、`utils/content.ts`、ANSYS 文章与封面（删除前确认已在 `backup/v4.1-premium`）。
+  - 验证：见上文 V5 状态，全部通过。
+- 2026-12-10 · Claude
+  - 站长验收后授权本地提交：`1247b4a feat(site): rebuild as V5 比特小屋 anonymous tech blog`（83 个文件）。未推送。
 
 ### 下一步待办
 
-- 站长在本地预览（`npm.cmd run dev` 或构建后 `node scripts/serve-dist.mjs --port 4323`）验收 V4 后，由站长授权：
-  1. 本地提交；
-  2. 推送 `main` 触发 CI 与部署；
-  3. 线上逐条确认旧地址 301 与 `/admin/` 发文流程（主题下拉、slug 即文件名）。
-- 若需回退，切回 `backup/v3-profile`。
+- 发布需站长另行授权：
+  1. `main` 快进合并 `v4-research-notebook`（含 `3f7283f`、`31e4fc3`、`1247b4a` 及本条记忆提交）后推送，触发 CI 与部署；
+  2. 线上确认旧地址 301、`/tools/` 与 `/links/` 可访问、`/admin/` 的七个分类下拉。
+- 可选后续：换成不含姓名的新域名；为新分类（开源项目、eSIM 与数码、投资理财、生活随笔）写首批文章；如需真实音乐，可在 `chiptune.ts` 旁加入站长自有授权的 mp3 播放列表。
+- 回退：V4.1 在 `backup/v4.1-premium`，V3 在 `backup/v3-profile`。
 
 ## Claude Code 维护交接 · 2026-11-26
 
