@@ -80,6 +80,7 @@ const description = `${site.name}常逛的博客、社区、开源项目与文�
 <style>
   .links-page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -200,5 +201,7 @@ const description = `${site.name}常逛的博客、社区、开源项目与文�
     font-family: var(--font-mono);
     font-size: 0.8125rem;
     line-height: 1.8;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 </style>
