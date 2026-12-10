@@ -1,0 +1,304 @@
+---
+/**
+ * Site-wide decorative effects: a particle network behind the content, click sparkles,
+ * the cartoon cursor (CSS, see global.css) and the floating effects / back-to-top buttons.
+ *
+ * All effects share one switch stored as `bitcabin-effects` ("on" | "off"). The default
+ * follows prefers-reduced-motion. Effects never block reading: the canvas is
+ * pointer-events: none, starts after the page is idle and pauses while the tab is hidden.
+ */
+import { ArrowUp, Sparkles } from "lucide-astro";
+---
+
+<canvas class="particle-canvas" aria-hidden="true" data-particles></canvas>
+
+<div class="fab-stack">
+  <button
+    type="button"
+    class="fab"
+    data-effects-toggle
+    aria-pressed="true"
+    aria-label="关闭动态特效"
+    title="关闭动态特效"
+  >
+    <Sparkles aria-hidden="true" />
+  </button>
+  <button type="button" class="fab" data-back-to-top aria-label="回到顶部" title="回到顶部" hidden>
+    <ArrowUp aria-hidden="true" />
+  </button>
+</div>
+
+<style is:global>
+  .particle-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  html[data-effects="off"] .particle-canvas {
+    display: none;
+  }
+
+  .fab-stack {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .fab {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    background: var(--paper-raised);
+    color: var(--accent);
+    box-shadow: var(--card-shadow-hover);
+    cursor: pointer;
+    transition:
+      transform 180ms ease,
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .fab:hover {
+    transform: translateY(-2px) rotate(-8deg);
+    background: var(--accent);
+    color: var(--paper-raised);
+  }
+
+  .fab svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  .fab[aria-pressed="false"] {
+    color: var(--faint);
+  }
+
+  .click-spark {
+    position: fixed;
+    z-index: 90;
+    pointer-events: none;
+    font-size: 15px;
+    line-height: 1;
+    user-select: none;
+    animation: spark-fly 700ms ease-out forwards;
+  }
+
+  @keyframes spark-fly {
+    from {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(0.6);
+    }
+
+    to {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15)
+        rotate(var(--rot));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .click-spark {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const canvas = document.querySelector<HTMLCanvasElement>("[data-particles]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-effects-toggle]");
+  const backToTop = document.querySelector<HTMLButtonElement>("[data-back-to-top]");
+
+  const effectsOn = () => root.dataset.effects !== "off";
+
+  /* ---------------- particle network ---------------- */
+  interface Dot {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    r: number;
+  }
+
+  let dots: Dot[] = [];
+  let frame = 0;
+  let width = 0;
+  let height = 0;
+  let color = "61 90 254";
+  const pointer = { x: -9999, y: -9999 };
+  const context = canvas?.getContext("2d") ?? null;
+
+  const readColor = () => {
+    const accent = getComputedStyle(root).getPropertyValue("--accent").trim();
+    const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/iu.exec(accent);
+    if (match)
+      color = match
+        .slice(1, 4)
+        .map((hex) => Number.parseInt(hex, 16))
+        .join(" ");
+  };
+
+  const resize = () => {
+    if (!canvas || !context) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const count = Math.round(Math.min(70, Math.max(24, (width * height) / 22000)));
+    dots = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+      r: 1 + Math.random() * 1.6,
+    }));
+  };
+
+  const draw = () => {
+    if (!context) return;
+    context.clearRect(0, 0, width, height);
+    const linkDistance = 120;
+    for (const dot of dots) {
+      dot.x += dot.vx;
+      dot.y += dot.vy;
+      if (dot.x < 0 || dot.x > width) dot.vx *= -1;
+      if (dot.y < 0 || dot.y > height) dot.vy *= -1;
+      const dx = pointer.x - dot.x;
+      const dy = pointer.y - dot.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 160 && distance > 1) {
+        dot.x += (dx / distance) * 0.25;
+        dot.y += (dy / distance) * 0.25;
+      }
+    }
+    for (let i = 0; i < dots.length; i += 1) {
+      const a = dots[i]!;
+      for (let j = i + 1; j < dots.length; j += 1) {
+        const b = dots[j]!;
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (distance < linkDistance) {
+          context.strokeStyle = `rgb(${color} / ${(1 - distance / linkDistance) * 0.28})`;
+          context.lineWidth = 1;
+          context.beginPath();
+          context.moveTo(a.x, a.y);
+          context.lineTo(b.x, b.y);
+          context.stroke();
+        }
+      }
+      const toPointer = Math.hypot(a.x - pointer.x, a.y - pointer.y);
+      if (toPointer < 160) {
+        context.strokeStyle = `rgb(${color} / ${(1 - toPointer / 160) * 0.45})`;
+        context.beginPath();
+        context.moveTo(a.x, a.y);
+        context.lineTo(pointer.x, pointer.y);
+        context.stroke();
+      }
+      context.fillStyle = `rgb(${color} / 0.55)`;
+      context.beginPath();
+      context.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      context.fill();
+    }
+    frame = requestAnimationFrame(draw);
+  };
+
+  const start = () => {
+    if (!canvas || !context || frame || !effectsOn() || document.hidden) return;
+    if (!dots.length) resize();
+    readColor();
+    frame = requestAnimationFrame(draw);
+  };
+
+  const stop = () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    context?.clearRect(0, 0, width, height);
+  };
+
+  /* ---------------- click sparkles ---------------- */
+  const sparkGlyphs = ["✦", "★", "♥", "0", "1", "✧"];
+  const sparkColors = ["var(--accent)", "var(--pink)", "var(--amber)", "var(--mint)"];
+  const sparkle = (event: PointerEvent) => {
+    if (!effectsOn() || event.pointerType === "touch") return;
+    for (let index = 0; index < 6; index += 1) {
+      const spark = document.createElement("span");
+      spark.className = "click-spark";
+      spark.textContent = sparkGlyphs[Math.floor(Math.random() * sparkGlyphs.length)]!;
+      const angle = (Math.PI * 2 * index) / 6 + Math.random() * 0.6;
+      const distance = 26 + Math.random() * 26;
+      spark.style.left = `${event.clientX}px`;
+      spark.style.top = `${event.clientY}px`;
+      spark.style.color = sparkColors[index % sparkColors.length]!;
+      spark.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+      spark.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
+      spark.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 120)}deg`);
+      document.body.append(spark);
+      spark.addEventListener("animationend", () => spark.remove(), { once: true });
+    }
+  };
+
+  /* ---------------- switch ---------------- */
+  const applyEffects = (on: boolean, persist = false, animate = true) => {
+    root.dataset.effects = on ? "on" : "off";
+    root.classList.toggle("cute-cursor", on);
+    if (persist) {
+      try {
+        localStorage.setItem("bitcabin-effects", on ? "on" : "off");
+      } catch {}
+    }
+    const label = on ? "关闭动态特效" : "开启动态特效";
+    toggle?.setAttribute("aria-pressed", String(on));
+    toggle?.setAttribute("aria-label", label);
+    toggle?.setAttribute("title", label);
+    if (!animate) return;
+    if (on) start();
+    else stop();
+  };
+
+  toggle?.addEventListener("click", () => applyEffects(!effectsOn(), true));
+  document.addEventListener("pointerdown", sparkle, { passive: true });
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+    },
+    { passive: true },
+  );
+  document.documentElement.addEventListener("pointerleave", () => {
+    pointer.x = -9999;
+    pointer.y = -9999;
+  });
+  window.addEventListener("resize", () => {
+    if (frame) resize();
+    else dots = [];
+  });
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+  document.addEventListener("bitcabin:theme", readColor);
+
+  /* ---------------- back to top ---------------- */
+  const updateBackToTop = () => {
+    if (backToTop) backToTop.hidden = window.scrollY < 600;
+  };
+  backToTop?.addEventListener("click", () => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  });
+  window.addEventListener("scroll", updateBackToTop, { passive: true });
+  updateBackToTop();
+
+  applyEffects(effectsOn(), false, false);
+  const idle = window.requestIdleCallback ?? ((callback: () => void) => setTimeout(callback, 800));
+  idle(() => start());
+</script>

@@ -1,0 +1,237 @@
+---
+import ToolShell from "../../components/ToolShell.astro";
+
+const buyRows = [
+  { price: 60000, amount: 500 },
+  { price: 55000, amount: 500 },
+  { price: 50000, amount: 1000 },
+  { price: "", amount: "" },
+  { price: "", amount: "" },
+];
+---
+
+<ToolShell slug="crypto">
+  <section class="card tool-card" id="pnl" aria-labelledby="pnl-title">
+    <h2 class="section-title font-display" id="pnl-title">
+      <span class="emoji" aria-hidden="true">📊</span> 合约盈亏
+    </h2>
+    <p class="tool-lead">U 本位永续合约的盈亏估算，手续费按开仓与平仓名义价值各收一次。</p>
+    <div class="tool-form cols-3" data-pnl-form>
+      <div class="field span-all">
+        方向
+        <div class="segmented" role="radiogroup" aria-label="方向">
+          <label><input type="radio" name="pnl-side" value="long" checked /><span>做多</span></label
+          >
+          <label><input type="radio" name="pnl-side" value="short" /><span>做空</span></label>
+        </div>
+      </div>
+      <label class="field"
+        >开仓价<input type="number" min="0" step="any" value="60000" data-p-entry /></label
+      >
+      <label class="field"
+        >平仓价<input type="number" min="0" step="any" value="63000" data-p-exit /></label
+      >
+      <label class="field"
+        >保证金（USDT）<input type="number" min="0" step="any" value="100" data-p-margin /></label
+      >
+      <label class="field"
+        >杠杆（倍）<input
+          type="number"
+          min="1"
+          max="200"
+          step="any"
+          value="10"
+          data-p-leverage
+        /></label
+      >
+      <label class="field"
+        >手续费率（%）<input type="number" min="0" step="any" value="0.05" data-p-fee /></label
+      >
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>净盈亏（USDT）</dt><dd data-p-net>—</dd></div>
+      <div class="result-tile"><dt>收益率（对保证金）</dt><dd data-p-roe>—</dd></div>
+      <div class="result-tile"><dt>价格变动</dt><dd data-p-move>—</dd></div>
+      <div class="result-tile"><dt>仓位价值</dt><dd data-p-notional>—</dd></div>
+      <div class="result-tile"><dt>持仓数量</dt><dd data-p-qty>—</dd></div>
+      <div class="result-tile"><dt>手续费合计</dt><dd data-p-fees>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="liquidation" aria-labelledby="liq-title">
+    <h2 class="section-title font-display" id="liq-title">
+      <span class="emoji" aria-hidden="true">⚠️</span> 强平价估算
+    </h2>
+    <p class="tool-lead">
+      逐仓、单一维持保证金率下的近似值，未计手续费与资金费率。杠杆越高，离强平越近。
+    </p>
+    <div class="tool-form cols-3" data-liq-form>
+      <div class="field span-all">
+        方向
+        <div class="segmented" role="radiogroup" aria-label="方向">
+          <label><input type="radio" name="liq-side" value="long" checked /><span>做多</span></label
+          >
+          <label><input type="radio" name="liq-side" value="short" /><span>做空</span></label>
+        </div>
+      </div>
+      <label class="field"
+        >开仓价<input type="number" min="0" step="any" value="60000" data-l-entry /></label
+      >
+      <label class="field"
+        >杠杆（倍）<input
+          type="number"
+          min="1"
+          max="200"
+          step="any"
+          value="20"
+          data-l-leverage
+        /></label
+      >
+      <label class="field"
+        >维持保证金率（%）<input type="number" min="0" step="any" value="0.5" data-l-mmr /></label
+      >
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>估算强平价</dt><dd data-l-price>—</dd></div>
+      <div class="result-tile"><dt>距开仓价</dt><dd data-l-distance>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="average" aria-labelledby="avg-title">
+    <h2 class="section-title font-display" id="avg-title">
+      <span class="emoji" aria-hidden="true">🧺</span> 分批买入均价
+    </h2>
+    <p class="tool-lead">记录每次买入的价格与花费，算出持仓均价；可再填一个目标价看浮盈。</p>
+    <div class="tool-form" data-avg-form>
+      <div class="tool-table-wrap">
+        <table class="tool-table">
+          <thead
+            ><tr
+              ><th scope="col">#</th><th scope="col">买入价</th><th scope="col">花费（USDT）</th
+              ></tr
+            ></thead
+          >
+          <tbody>
+            {
+              buyRows.map((row, index) => (
+                <tr data-avg-row>
+                  <td>{index + 1}</td>
+                  <td class="field">
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={row.price}
+                      aria-label={`第 ${index + 1} 笔买入价`}
+                      data-avg-price
+                    />
+                  </td>
+                  <td class="field">
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={row.amount}
+                      aria-label={`第 ${index + 1} 笔花费`}
+                      data-avg-amount
+                    />
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <label class="field"
+        >目标价 / 当前价（可选）<input
+          type="number"
+          min="0"
+          step="any"
+          value="65000"
+          data-avg-target
+        /></label
+      >
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>持仓均价</dt><dd data-avg-average>—</dd></div>
+      <div class="result-tile"><dt>累计花费</dt><dd data-avg-spent>—</dd></div>
+      <div class="result-tile"><dt>持仓数量</dt><dd data-avg-qty>—</dd></div>
+      <div class="result-tile"><dt>按目标价的浮盈</dt><dd data-avg-pnl>—</dd></div>
+    </dl>
+  </section>
+</ToolShell>
+
+<script>
+  import {
+    averageCost,
+    formatNumber,
+    formatPercent,
+    futuresPnl,
+    liquidationPrice,
+    type Side,
+  } from "../../scripts/tools/math";
+  import { readNumber, setText, tone, watch } from "../../scripts/tools/ui";
+
+  const side = (name: string) =>
+    (document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ??
+      "long") as Side;
+
+  watch("[data-pnl-form]", () => {
+    const input = {
+      side: side("pnl-side"),
+      entry: readNumber("[data-p-entry]"),
+      exit: readNumber("[data-p-exit]"),
+      margin: readNumber("[data-p-margin]"),
+      leverage: readNumber("[data-p-leverage]"),
+      feeRate: readNumber("[data-p-fee]") / 100,
+    };
+    if (!(
+      input.entry > 0 &&
+      input.exit > 0 &&
+      input.margin > 0 &&
+      input.leverage >= 1 &&
+      input.feeRate >= 0
+    )) {
+      return;
+    }
+    const result = futuresPnl(input);
+    setText("[data-p-net]", formatNumber(result.net), tone(result.net));
+    setText("[data-p-roe]", formatPercent(result.roe), tone(result.roe));
+    setText("[data-p-move]", formatPercent(result.priceMove));
+    setText("[data-p-notional]", `${formatNumber(result.notional)} USDT`);
+    setText("[data-p-qty]", formatNumber(result.quantity, 6));
+    setText("[data-p-fees]", `${formatNumber(result.fees, 4)} USDT`);
+  });
+
+  watch("[data-liq-form]", () => {
+    const entry = readNumber("[data-l-entry]");
+    const leverage = readNumber("[data-l-leverage]");
+    const maintenance = readNumber("[data-l-mmr]") / 100;
+    if (!(entry > 0 && leverage >= 1 && maintenance >= 0)) return;
+    const result = liquidationPrice(side("liq-side"), entry, leverage, maintenance);
+    setText("[data-l-price]", formatNumber(result.price, 4));
+    setText("[data-l-distance]", formatPercent(result.distance), "loss");
+  });
+
+  watch("[data-avg-form]", () => {
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-avg-row]")].map((row) => ({
+      price: Number(row.querySelector<HTMLInputElement>("[data-avg-price]")?.value || 0),
+      amount: Number(row.querySelector<HTMLInputElement>("[data-avg-amount]")?.value || 0),
+    }));
+    const result = averageCost(rows);
+    const target = readNumber("[data-avg-target]");
+    setText("[data-avg-average]", result.count ? formatNumber(result.average, 4) : "—");
+    setText("[data-avg-spent]", `${formatNumber(result.spent)} USDT`);
+    setText("[data-avg-qty]", formatNumber(result.quantity, 6));
+    if (result.count && target > 0) {
+      const pnl = result.quantity * target - result.spent;
+      setText(
+        "[data-avg-pnl]",
+        `${formatNumber(pnl)} USDT（${formatPercent(pnl / result.spent)}）`,
+        tone(pnl),
+      );
+    } else {
+      setText("[data-avg-pnl]", "—");
+    }
+  });
+</script>

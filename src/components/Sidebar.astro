@@ -1,0 +1,346 @@
+---
+import { announcement, site, topics } from "../data/site";
+import { articleHref, tagCounts, tagHref, topicHref, type Article } from "../utils/articles";
+import { isoDate } from "../utils/format";
+import Mascot from "./Mascot.astro";
+
+interface Props {
+  articles: Article[];
+}
+
+const { articles } = Astro.props;
+const tags = tagCounts(articles);
+const topicCounts = topics.map((topic) => ({
+  ...topic,
+  count: articles.filter((article) => article.data.topic === topic.slug).length,
+}));
+const recent = articles.slice(0, 5);
+const lastUpdate = articles
+  .map((article) => article.data.updatedDate ?? article.data.pubDate)
+  .sort((a, b) => b.valueOf() - a.valueOf())[0];
+const words = articles.reduce(
+  (sum, article) => sum + (article.body ?? "").replace(/\s/g, "").length,
+  0,
+);
+---
+
+<aside class="sidebar" aria-label="侧边栏">
+  <section class="card side-profile">
+    <div class="side-banner" aria-hidden="true"></div>
+    <Mascot size={84} class="side-avatar" label="站点吉祥物小比特" />
+    <p class="side-name font-display">{site.name}</p>
+    <p class="side-tagline">{site.tagline}</p>
+    <dl class="side-stats">
+      <div>
+        <dt>文章</dt>
+        <dd>{articles.length}</dd>
+      </div>
+      <div>
+        <dt>分类</dt>
+        <dd>{topics.length}</dd>
+      </div>
+      <div>
+        <dt>标签</dt>
+        <dd>{tags.length}</dd>
+      </div>
+    </dl>
+    <a class="button side-cta" href="/rss.xml">📡 RSS 订阅</a>
+  </section>
+
+  <section class="card side-section side-notice">
+    <h2 class="side-title"><span aria-hidden="true">📢</span> 公告</h2>
+    <p>{announcement}</p>
+  </section>
+
+  <section class="card side-section">
+    <h2 class="side-title"><span aria-hidden="true">🗂️</span> 分类</h2>
+    <ul class="side-topics">
+      {
+        topicCounts.map((topic) => (
+          <li>
+            <a href={topicHref(topic.slug)} style={`--hue:${topic.hue}`}>
+              <span class="side-topic-name">
+                <span aria-hidden="true">{topic.emoji}</span>
+                {topic.name}
+              </span>
+              <span class="side-count">{topic.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="card side-section">
+    <h2 class="side-title"><span aria-hidden="true">🏷️</span> 标签</h2>
+    <div class="side-tags">
+      {
+        tags.map((item) => (
+          <a href={tagHref(item.tag)} style={`--weight:${Math.min(item.count, 4)}`}>
+            {item.tag}
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="card side-section">
+    <h2 class="side-title"><span aria-hidden="true">🕒</span> 最近更新</h2>
+    <ol class="side-recent">
+      {
+        recent.map((article) => (
+          <li>
+            <a href={articleHref(article)}>{article.data.title}</a>
+            <time datetime={article.data.pubDate.toISOString()}>
+              {isoDate(article.data.pubDate)}
+            </time>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="card side-section">
+    <h2 class="side-title"><span aria-hidden="true">📊</span> 小屋信息</h2>
+    <dl class="side-info">
+      <div>
+        <dt>文章数目</dt>
+        <dd>{articles.length} 篇</dd>
+      </div>
+      <div>
+        <dt>全站字数</dt>
+        <dd>{(words / 1000).toFixed(1)}k</dd>
+      </div>
+      {
+        lastUpdate && (
+          <div>
+            <dt>最后更新</dt>
+            <dd>{isoDate(lastUpdate)}</dd>
+          </div>
+        )
+      }
+    </dl>
+  </section>
+</aside>
+
+<style>
+  .sidebar {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+  }
+
+  @media (min-width: 1024px) {
+    .sidebar {
+      position: sticky;
+      top: calc(var(--header-height) + 1rem);
+    }
+  }
+
+  .side-profile {
+    position: relative;
+    overflow: hidden;
+    padding-top: 0;
+    text-align: center;
+  }
+
+  .side-banner {
+    height: 5.5rem;
+    margin-inline: -1.75rem;
+    background:
+      radial-gradient(circle at 80% 30%, rgb(255 255 255 / 45%) 0 3px, transparent 4px),
+      radial-gradient(circle at 25% 60%, rgb(255 255 255 / 35%) 0 2px, transparent 3px),
+      linear-gradient(135deg, var(--accent), var(--pink));
+  }
+
+  .side-profile :global(.side-avatar) {
+    margin: -2.75rem auto 0;
+    border-radius: 999px;
+    background: var(--paper-raised);
+    padding: 0.35rem;
+    box-shadow: var(--card-shadow);
+    transition: transform 500ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .side-profile:hover :global(.side-avatar) {
+    transform: rotate(360deg);
+  }
+
+  .side-name {
+    margin-top: 0.5rem;
+    color: var(--ink);
+    font-size: 1.5rem;
+  }
+
+  .side-tagline {
+    margin-top: 0.15rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .side-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 1rem 0 0;
+  }
+
+  .side-stats div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .side-stats dt {
+    color: var(--faint);
+    font-size: 0.75rem;
+  }
+
+  .side-stats dd {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .side-cta {
+    width: 100%;
+    justify-content: center;
+    margin-top: 1rem;
+  }
+
+  .side-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .side-notice p {
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.8;
+  }
+
+  .side-notice {
+    background:
+      linear-gradient(var(--paper-raised), var(--paper-raised)) padding-box,
+      linear-gradient(135deg, var(--amber), var(--pink)) border-box;
+    border: 2px dashed transparent;
+  }
+
+  .side-topics,
+  .side-recent {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .side-topics a {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: var(--radius-sm);
+    padding-inline: 0.6rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    text-decoration: none;
+    transition:
+      background-color 160ms ease,
+      padding 160ms ease;
+  }
+
+  .side-topics a:hover {
+    background: hsl(var(--hue) 90% 60% / 12%);
+    padding-left: 0.9rem;
+  }
+
+  .side-topic-name {
+    display: inline-flex;
+    gap: 0.45rem;
+  }
+
+  .side-count {
+    min-width: 1.75rem;
+    border-radius: 999px;
+    background: var(--paper-sunk);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .side-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+  }
+
+  .side-tags a {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    color: color-mix(in srgb, var(--accent) calc(60% + var(--weight) * 10%), var(--muted));
+    font-size: calc(0.8rem + var(--weight) * 0.06rem);
+    text-decoration: none;
+    transition: transform 160ms ease;
+  }
+
+  .side-tags a:hover {
+    color: var(--pink);
+    transform: scale(1.08);
+  }
+
+  .side-recent li {
+    display: grid;
+    gap: 0.1rem;
+    border-bottom: 1px dashed var(--rule);
+    padding-block: 0.5rem;
+  }
+
+  .side-recent li:last-child {
+    border-bottom: 0;
+  }
+
+  .side-recent a {
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    text-decoration: none;
+  }
+
+  .side-recent a:hover {
+    color: var(--accent);
+  }
+
+  .side-recent time {
+    color: var(--faint);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .side-info {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  .side-info div {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .side-info dd {
+    margin: 0;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

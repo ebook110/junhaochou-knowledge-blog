@@ -1,7 +1,6 @@
 ---
 import { render } from "astro:content";
 import ArticleEnhancements from "../../components/ArticleEnhancements.astro";
-import Giscus from "../../components/Giscus.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getTopic, site } from "../../data/site";
 import {
@@ -13,7 +12,6 @@ import {
   tagHref,
   topicHref,
 } from "../../utils/articles";
-import { getPublishedProjects, getPublishedResearch } from "../../utils/content";
 import { isoDate } from "../../utils/format";
 import { relatedSlugs } from "../../utils/relations";
 
@@ -25,11 +23,7 @@ export async function getStaticPaths() {
 const { article } = Astro.props;
 const { data } = article;
 const { Content, headings } = await render(article);
-const [articles, researchEntries, projectEntries] = await Promise.all([
-  getPublishedArticles(),
-  getPublishedResearch(),
-  getPublishedProjects(),
-]);
+const articles = await getPublishedArticles();
 const topic = getTopic(data.topic);
 const series = data.series ? bySeries(articles, data.series) : [];
 const seriesPosition = series.findIndex((item) => item.id === article.id);
@@ -50,24 +44,6 @@ const relations = [
     .filter((item) => item.id !== article.id && !outbound.has(item.data.slug))
     .filter((item) => relatedSlugs(item.data.related, item.body ?? "", "articles").has(data.slug))
     .map((item) => ({ href: articleHref(item), title: item.data.title, kind: "引用了本文" })),
-  ...researchEntries
-    .filter((item) =>
-      relatedSlugs(item.data.relatedArticles, item.body ?? "", "articles").has(data.slug),
-    )
-    .map((item) => ({
-      href: `/research/${item.data.slug}/`,
-      title: item.data.title,
-      kind: "研究方向",
-    })),
-  ...projectEntries
-    .filter((item) =>
-      relatedSlugs(item.data.relatedArticles, item.body ?? "", "articles").has(data.slug),
-    )
-    .map((item) => ({
-      href: `/projects/${item.data.slug}/`,
-      title: item.data.title,
-      kind: "项目",
-    })),
 ];
 
 const minutes = readingMinutes(article.body ?? "");
@@ -75,7 +51,7 @@ const tocHeadings = data.toc ? headings.filter((heading) => heading.depth <= 3) 
 const articleUrl = new URL(articleHref(article), site.url).toString();
 const canonicalUrl = data.canonical ?? articleUrl;
 const image = data.cover?.src ?? "/images/covers/hero-engineering.webp";
-const imageAlt = data.cover?.alt ?? `${data.title}：JunhaoChou 的技术文章`;
+const imageAlt = data.cover?.alt ?? `${data.title}：${site.name}的教程文章`;
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -88,8 +64,8 @@ const jsonLd = [
     inLanguage: "zh-CN",
     keywords: data.tags.join(", "),
     articleSection: topic.name,
-    author: { "@type": "Person", name: site.name, url: site.url },
-    publisher: { "@type": "Person", name: site.name, url: site.url },
+    author: { "@type": "Organization", name: site.name, url: site.url },
+    publisher: { "@type": "Organization", name: site.name, url: site.url },
     mainEntityOfPage: canonicalUrl,
   },
   {
@@ -100,7 +76,7 @@ const jsonLd = [
       {
         "@type": "ListItem",
         position: 2,
-        name: "文章",
+        name: "归档",
         item: new URL("/articles/", site.url).toString(),
       },
       { "@type": "ListItem", position: 3, name: data.title, item: articleUrl },
@@ -122,16 +98,32 @@ const jsonLd = [
   <div class="container page article-shell">
     <article class="article-main" data-pagefind-body>
       <header class="article-header">
+        {
+          data.cover && (
+            <img
+              class="article-cover"
+              src={data.cover.src}
+              alt={data.cover.alt}
+              width="1600"
+              height="900"
+              decoding="async"
+              fetchpriority="high"
+            />
+          )
+        }
         <p class="article-kicker">
-          <a href="/articles/">文章</a>
+          <a href="/articles/">📚 归档</a>
           <span aria-hidden="true">/</span>
-          <a href={topicHref(topic.slug)}>{topic.name}</a>
+          <a class="topic-badge" href={topicHref(topic.slug)} style={`--hue:${topic.hue}`}>
+            <span aria-hidden="true">{topic.emoji}</span>
+            {topic.name}
+          </a>
         </p>
-        <h1>{data.title}</h1>
+        <h1 class="font-display">{data.title}</h1>
         <p class="article-deck">{data.description}</p>
         <p class="article-meta" data-pagefind-ignore>
           <span>
-            发布 <time datetime={data.pubDate.toISOString()}>{isoDate(data.pubDate)}</time>
+            📅 发布 <time datetime={data.pubDate.toISOString()}>{isoDate(data.pubDate)}</time>
           </span>
           {
             data.updatedDate && (
@@ -149,7 +141,7 @@ const jsonLd = [
               </span>
             )
           }
-          <span>约 {minutes} 分钟</span>
+          <span>⏱️ 约 {minutes} 分钟</span>
           {
             data.series && (
               <a href="#series">
@@ -203,7 +195,7 @@ const jsonLd = [
       {
         data.disclaimer && (
           <aside class="notice article-boundary" aria-label="使用边界">
-            <strong>使用边界</strong>
+            <strong>⚠️ 使用边界</strong>
             {data.disclaimer}
           </aside>
         )
@@ -265,7 +257,7 @@ const jsonLd = [
         {
           relations.length > 0 && (
             <section class="article-relations" aria-labelledby="relations-heading">
-              <h2 id="relations-heading">相关内容</h2>
+              <h2 id="relations-heading">🔗 相关文章</h2>
               <ul>
                 {relations.map((item) => (
                   <li>
@@ -278,7 +270,11 @@ const jsonLd = [
           )
         }
 
-        <Giscus />
+        <p class="article-license">
+          本文由{
+            site.name
+          }原创，转载请注明出处并附上原文链接。文中涉及的第三方服务与价格可能随时变化，请以官方信息为准。
+        </p>
       </footer>
     </article>
 
@@ -286,7 +282,7 @@ const jsonLd = [
       tocHeadings.length > 0 && (
         <aside class="article-toc" aria-label="本页辅助导航">
           <div class="toc-sticky">
-            <p class="toc-title">目录</p>
+            <p class="toc-title">📑 目录</p>
             <nav aria-label="文章目录">
               <ol>
                 {tocHeadings.map((heading) => (
@@ -314,12 +310,34 @@ const jsonLd = [
 
   .article-main {
     min-width: 0;
-    max-width: var(--measure);
+    max-width: calc(var(--measure) + 4rem);
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    box-shadow: var(--card-shadow);
+  }
+
+  .article-cover {
+    width: calc(100% + clamp(2.5rem, 8vw, 5rem));
+    max-width: none;
+    margin: calc(clamp(1.25rem, 4vw, 2.5rem) * -1) calc(clamp(1.25rem, 4vw, 2.5rem) * -1) 1.75rem;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    object-fit: cover;
+  }
+
+  .article-license {
+    border-radius: var(--radius);
+    background: var(--paper-sunk);
+    padding: 0.85rem 1rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.8;
   }
 
   @media (min-width: 1100px) {
     .article-shell {
-      grid-template-columns: minmax(0, var(--measure)) 14rem;
+      grid-template-columns: minmax(0, calc(var(--measure) + 4rem)) 15rem;
       justify-content: center;
       gap: clamp(3rem, 6vw, 6rem);
     }
@@ -328,12 +346,14 @@ const jsonLd = [
   .article-kicker {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
     color: var(--faint);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
   }
 
-  .article-kicker a {
+  .article-kicker a:not(.topic-badge) {
     color: var(--accent);
     font-weight: 600;
     text-decoration: none;
@@ -349,18 +369,17 @@ const jsonLd = [
   }
 
   .article-header h1 {
-    margin-top: 0.75rem;
+    margin-top: 0.85rem;
     color: var(--ink);
-    font-size: clamp(1.75rem, 4.2vw, 2.25rem);
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-size: clamp(1.9rem, 4.6vw, 2.75rem);
+    font-weight: 400;
     line-height: 1.3;
   }
 
   .article-deck {
-    margin-top: 1rem;
+    margin-top: 1.25rem;
     color: var(--muted);
-    font-size: 1.125rem;
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
     line-height: 1.85;
   }
 
@@ -368,9 +387,10 @@ const jsonLd = [
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1.1rem;
-    margin-top: 1.25rem;
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 1.5rem;
+    margin-top: 1.5rem;
+    border-radius: var(--radius);
+    background: var(--paper-sunk);
+    padding: 0.7rem 1rem;
     color: var(--faint);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
@@ -588,10 +608,13 @@ const jsonLd = [
 
   .toc-sticky {
     position: sticky;
-    top: calc(var(--header-height) + 2rem);
+    top: calc(var(--header-height) + 1.5rem);
     max-height: calc(100vh - var(--header-height) - 4rem);
     overflow-y: auto;
-    padding-top: 0.25rem;
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+    padding: 1rem 1rem 1rem 1.1rem;
+    box-shadow: var(--card-shadow);
   }
 
   .toc-title {
@@ -625,6 +648,6 @@ const jsonLd = [
   .toc-link:hover,
   .toc-link.active {
     border-left-color: var(--accent);
-    color: var(--ink);
+    color: var(--accent);
   }
 </style>

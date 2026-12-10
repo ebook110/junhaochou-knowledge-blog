@@ -1,0 +1,219 @@
+---
+import ToolShell from "../../components/ToolShell.astro";
+---
+
+<ToolShell slug="finance">
+  <section class="card tool-card" id="compound" aria-labelledby="compound-title">
+    <h2 class="section-title font-display" id="compound-title">
+      <span class="emoji" aria-hidden="true">🌱</span> 复利计算
+    </h2>
+    <p class="tool-lead">一笔本金按固定年化收益率复利增长，看看时间的力量。</p>
+    <div class="tool-form cols-2" data-compound-form>
+      <label class="field"
+        >本金（元）<input type="number" min="0" step="any" value="100000" data-c-principal /></label
+      >
+      <label class="field"
+        >年化收益率（%）<input type="number" step="any" value="4" data-c-rate /></label
+      >
+      <label class="field"
+        >年限（年）<input type="number" min="1" max="60" step="1" value="10" data-c-years /></label
+      >
+      <label class="field">
+        复利频率
+        <select data-c-freq>
+          <option value="1">每年</option>
+          <option value="4">每季度</option>
+          <option value="12" selected>每月</option>
+          <option value="365">每日</option>
+        </select>
+      </label>
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>期末金额</dt><dd data-c-final>—</dd></div>
+      <div class="result-tile"><dt>累计收益</dt><dd data-c-interest>—</dd></div>
+      <div class="result-tile"><dt>翻了</dt><dd data-c-multiple>—</dd></div>
+    </dl>
+    <div class="tool-table-wrap">
+      <table class="tool-table">
+        <thead
+          ><tr><th scope="col">年</th><th scope="col">年末金额</th><th scope="col">增长</th></tr
+          ></thead
+        >
+        <tbody data-c-table></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card tool-card" id="dca" aria-labelledby="dca-title">
+    <h2 class="section-title font-display" id="dca-title">
+      <span class="emoji" aria-hidden="true">🗓️</span> 定投计算
+    </h2>
+    <p class="tool-lead">每月月初投入固定金额，按假设的年化收益率估算期末金额。真实收益会波动。</p>
+    <div class="tool-form cols-3" data-dca-form>
+      <label class="field"
+        >每月投入（元）<input type="number" min="0" step="any" value="1000" data-d-monthly /></label
+      >
+      <label class="field"
+        >预期年化（%）<input type="number" step="any" value="6" data-d-rate /></label
+      >
+      <label class="field"
+        >定投年限（年）<input
+          type="number"
+          min="1"
+          max="60"
+          step="any"
+          value="10"
+          data-d-years
+        /></label
+      >
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>期末金额</dt><dd data-d-final>—</dd></div>
+      <div class="result-tile"><dt>累计投入</dt><dd data-d-invested>—</dd></div>
+      <div class="result-tile"><dt>收益</dt><dd data-d-gain>—</dd></div>
+      <div class="result-tile"><dt>投入期数</dt><dd data-d-months>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="mortgage" aria-labelledby="mortgage-title">
+    <h2 class="section-title font-display" id="mortgage-title">
+      <span class="emoji" aria-hidden="true">🏠</span> 房贷计算
+    </h2>
+    <p class="tool-lead">对比等额本息与等额本金。利率以合同或银行公布为准。</p>
+    <div class="tool-form cols-3" data-mortgage-form>
+      <label class="field"
+        >贷款金额（万元）<input type="number" min="0" step="any" value="100" data-m-loan /></label
+      >
+      <label class="field"
+        >年利率（%）<input type="number" min="0" step="any" value="3.1" data-m-rate /></label
+      >
+      <label class="field"
+        >贷款年限（年）<input
+          type="number"
+          min="1"
+          max="40"
+          step="1"
+          value="30"
+          data-m-years
+        /></label
+      >
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>等额本息 · 月供</dt><dd data-m-annuity>—</dd></div>
+      <div class="result-tile"><dt>等额本息 · 总利息</dt><dd data-m-annuity-interest>—</dd></div>
+      <div class="result-tile"><dt>等额本金 · 首月</dt><dd data-m-linear-first>—</dd></div>
+      <div class="result-tile"><dt>等额本金 · 每月递减</dt><dd data-m-linear-decrease>—</dd></div>
+      <div class="result-tile"><dt>等额本金 · 总利息</dt><dd data-m-linear-interest>—</dd></div>
+      <div class="result-tile"><dt>本金方式省下利息</dt><dd data-m-saving>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="annualized" aria-labelledby="annualized-title">
+    <h2 class="section-title font-display" id="annualized-title">
+      <span class="emoji" aria-hidden="true">📈</span> 年化收益率
+    </h2>
+    <p class="tool-lead">把“持有 N 天赚了多少”换算成年化，方便比较不同期限的产品。</p>
+    <div class="tool-form cols-3" data-annual-form>
+      <label class="field"
+        >初始金额（元）<input type="number" min="0" step="any" value="10000" data-a-start /></label
+      >
+      <label class="field"
+        >期末金额（元）<input type="number" min="0" step="any" value="10350" data-a-end /></label
+      >
+      <label class="field"
+        >持有天数<input type="number" min="1" step="1" value="180" data-a-days /></label
+      >
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>复利年化</dt><dd data-a-compound>—</dd></div>
+      <div class="result-tile"><dt>单利年化</dt><dd data-a-simple>—</dd></div>
+      <div class="result-tile"><dt>持有期总收益</dt><dd data-a-total>—</dd></div>
+    </dl>
+  </section>
+</ToolShell>
+
+<script>
+  import {
+    annualizedReturn,
+    compound,
+    dollarCostAveraging,
+    formatNumber,
+    formatPercent,
+    mortgage,
+  } from "../../scripts/tools/math";
+  import { readNumber, setText, tone, watch } from "../../scripts/tools/ui";
+
+  const yuan = (value: number) => (Number.isFinite(value) ? `¥${formatNumber(value)}` : "—");
+
+  watch("[data-compound-form]", () => {
+    const principal = readNumber("[data-c-principal]");
+    const rate = readNumber("[data-c-rate]") / 100;
+    const years = Math.min(60, Math.max(1, Math.round(readNumber("[data-c-years]"))));
+    const perYear = readNumber("[data-c-freq]");
+    const table = document.querySelector<HTMLElement>("[data-c-table]")!;
+    if (!(principal > 0) || !Number.isFinite(rate) || !Number.isFinite(years)) {
+      table.replaceChildren();
+      return;
+    }
+    const result = compound(principal, rate, years, perYear);
+    setText("[data-c-final]", yuan(result.final));
+    setText("[data-c-interest]", yuan(result.interest), tone(result.interest));
+    setText("[data-c-multiple]", `${formatNumber(result.multiple, 3)} 倍`);
+    table.replaceChildren(
+      ...result.yearly.map((row) => {
+        const tr = document.createElement("tr");
+        for (const text of [
+          String(row.year),
+          yuan(row.value),
+          formatPercent(row.value / principal - 1),
+        ]) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.append(td);
+        }
+        return tr;
+      }),
+    );
+  });
+
+  watch("[data-dca-form]", () => {
+    const monthly = readNumber("[data-d-monthly]");
+    const rate = readNumber("[data-d-rate]") / 100;
+    const years = readNumber("[data-d-years]");
+    if (!(monthly > 0) || !Number.isFinite(rate) || !(years > 0)) return;
+    const result = dollarCostAveraging(monthly, rate, years);
+    setText("[data-d-final]", yuan(result.final));
+    setText("[data-d-invested]", yuan(result.invested));
+    setText("[data-d-gain]", yuan(result.gain), tone(result.gain));
+    setText("[data-d-months]", `${result.months} 期`);
+  });
+
+  watch("[data-mortgage-form]", () => {
+    const loan = readNumber("[data-m-loan]") * 10_000;
+    const rate = readNumber("[data-m-rate]") / 100;
+    const years = readNumber("[data-m-years]");
+    if (!(loan > 0) || !(rate >= 0) || !(years > 0)) return;
+    const result = mortgage(loan, rate, years);
+    setText("[data-m-annuity]", yuan(result.annuity.monthly));
+    setText("[data-m-annuity-interest]", yuan(result.annuity.totalInterest));
+    setText("[data-m-linear-first]", yuan(result.linear.first));
+    setText("[data-m-linear-decrease]", yuan(result.linear.decrease));
+    setText("[data-m-linear-interest]", yuan(result.linear.totalInterest));
+    setText(
+      "[data-m-saving]",
+      yuan(result.annuity.totalInterest - result.linear.totalInterest),
+      "gain",
+    );
+  });
+
+  watch("[data-annual-form]", () => {
+    const start = readNumber("[data-a-start]");
+    const end = readNumber("[data-a-end]");
+    const days = readNumber("[data-a-days]");
+    if (!(start > 0) || !(end >= 0) || !(days > 0)) return;
+    const result = annualizedReturn(start, end, days);
+    setText("[data-a-compound]", formatPercent(result.compound), tone(result.compound));
+    setText("[data-a-simple]", formatPercent(result.simple), tone(result.simple));
+    setText("[data-a-total]", formatPercent(result.total), tone(result.total));
+  });
+</script>

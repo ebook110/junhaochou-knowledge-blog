@@ -1,6 +1,6 @@
 # JunhaoChou Knowledge Blog
 
-一个连接材料研究、计算方法与工程实践的中文个人品牌和静态知识库。网站使用 Astro 静态输出，研究、项目与文章均由 Git 管理的 Markdown/MDX 文件驱动。
+「比特小屋」：一个匿名的中文科技博客，写 VPS 与服务器、软件工具、开源项目、eSIM 与数码、加密货币与理财的实用教程，附带浏览器本地运行的小工具。网站使用 Astro 静态输出，文章由 Git 管理的 Markdown/MDX 文件驱动。
 
 产品边界与公开原则见 [PRODUCT.md](PRODUCT.md)，视觉令牌、组件和布局规则见 [DESIGN.md](DESIGN.md)。
 
@@ -22,14 +22,14 @@ npm.cmd run test
 
 ## 内容维护
 
-文章位于 `src/content/articles/`，研究与项目分别位于 `src/content/research/` 和 `src/content/projects/`，统一由 `src/content.config.ts` 的 Zod schema 校验。新增内容前阅读 [CONTENT_GUIDE.md](CONTENT_GUIDE.md)。站点名称、三项导航、四个文章主题、首页“现在”和常用工具集中在 `src/data/site.ts`；可选评论与统计变量只放在 `.env.example` 指定的位置。
+文章位于 `src/content/articles/`，由 `src/content.config.ts` 的 Zod schema 校验。新增内容前阅读 [CONTENT_GUIDE.md](CONTENT_GUIDE.md)。站点名称、五项导航、七个文章分类与侧栏公告集中在 `src/data/site.ts`，小工具在 `src/data/tools.ts`，友链在 `src/data/links.ts`；可选统计变量只放在 `.env.example` 指定的位置。
 
 ## Content Workflow
 
 文章仍以 Git 管理的 Markdown/MDX 为唯一事实来源，可任选以下入口：
 
 1. **CLI**：在对应 collection 中新建或修改 `.mdx`，按 [CONTENT_GUIDE.md](CONTENT_GUIDE.md) 填写前置数据，再运行 `npm.cmd run test`。
-2. **Web CMS**：在完成安全配置后访问 `https://junhaochou.com/admin/`，登录 GitHub，新建或修改文章、研究或项目，依次经过 Draft、In Review、Ready、Publish。Decap 会创建 Git 分支和 Pull Request；PR 通过 CI 并合并至 `main` 后，GitHub Actions 才会部署到 VPS。
+2. **Web CMS**：在完成安全配置后访问 `https://junhaochou.com/admin/`，登录 GitHub，新建或修改文章，依次经过 Draft、In Review、Ready、Publish。Decap 会创建 Git 分支和 Pull Request；PR 通过 CI 并合并至 `main` 后，GitHub Actions 才会部署到 VPS。
 
 Decap 使用锁定版本的本地构建资源，不依赖浮动 CDN。后台提供接近正文的 Markdown 预览，但 MDX、Mermaid 与 KaTeX 的最终效果始终以生产构建为准。
 

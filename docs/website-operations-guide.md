@@ -32,13 +32,15 @@ Cloudflare 对外提供 junhaochou.com
 
 普通访客直接打开首页，可以使用：
 
-- 导航只有三项：文章、研究（含项目）、关于（含常用工具、联系与友链）。
-- 文章：按年份排列，可按四个主题筛选（`/articles/?topic=…`），另有标签和系列索引。
-- 搜索：页眉按钮或 Ctrl K，使用 Pagefind 搜索已发布的文章、研究和项目详情。
+- 导航五项：首页、归档、工具、友链、关于；移动端收进右上角菜单。
+- 归档：按年份排列，可按七个分类筛选（`/articles/?topic=…`），另有标签和系列索引；首页和归档带侧栏。
+- 小工具：`/tools/` 下的开发者、VPS 与网络、理财、加密货币计算器，全部在浏览器本地运行。
+- 搜索：页眉按钮或 Ctrl K，使用 Pagefind 搜索文章与工具页。
+- 动态特效（粒子、点击星星、卡通光标）可用右下角按钮关闭；比特电台在左下角，不会自动播放。
 - RSS：订阅 `/rss.xml` 获取更新。
 - 深色模式、可折叠目录和文章阅读进度等前端功能。
 
-2026 年 12 月的 V4 改版合并了 `/projects/`、`/categories/*`、`/tools/`、`/friends/`；这些旧地址由 Nginx 返回 301，静态产物里也保留了跳转页。
+2026 年 12 月的 V5「比特小屋」改版移除了 `/research/`、`/projects/` 与 ANSYS 文章，`/friends/` 改到 `/links/`，`/categories/*` 跳到对应分类；这些旧地址由 Nginx 返回 301，静态产物里也保留了跳转页。
 
 只有站长需要访问 `/admin/`。后台不应公开给普通访客，也不要把管理后台地址当成公开投稿入口。
 
@@ -49,7 +51,7 @@ Cloudflare 对外提供 junhaochou.com
 1. 打开 [https://junhaochou.com/admin/](https://junhaochou.com/admin/)。
 2. Cloudflare Access 会要求验证获授权邮箱；按页面提示接收一次性验证码。
 3. 通过 Access 后，再使用具有仓库写权限的 GitHub 账号授权 Decap CMS。
-4. 登录后进入 **文章**、**研究方向** 或 **项目** 集合。
+4. 登录后进入 **文章** 集合。
 
 如果 Cloudflare 邮箱验证成功但 GitHub 登录失败，通常是 GitHub OAuth、仓库权限或 OAuth Worker 配置问题，不要反复创建个人访问令牌。
 
@@ -111,8 +113,7 @@ npm.cmd run dev
 ### 4.2 编辑内容
 
 - 文章：`src/content/articles/*.mdx`
-- 研究：`src/content/research/*.mdx`
-- 项目：`src/content/projects/*.mdx`
+- 小工具与友链：`src/data/tools.ts`、`src/data/links.ts`
 - 封面：`public/images/covers/*.webp`
 - 内容字段规则：`src/content.config.ts`
 - 网站公开信息：`src/data/site.ts`
@@ -172,7 +173,7 @@ GitHub Actions 是当前的正式上线入口；不要同时在 VPS 手工改文
 
 - GitHub Actions 的 `verify` 和 `deploy` 都是绿色成功状态。
 - Actions 显示的部署 Git SHA 与本次合并提交一致，运行镜像 revision 检查通过。
-- 首页、研究、项目、文章与搜索入口能够打开，新内容出现在正确列表中。
+- 首页、归档、工具、友链与搜索入口能够打开，新内容出现在正确列表中。
 - 文章标题、目录、代码块、图片、数学公式和移动端布局正常。
 - 搜索能找到文章；Pagefind 正常情况下应在约 10 分钟内刷新。
 - `/rss.xml` 能访问并包含新文章。

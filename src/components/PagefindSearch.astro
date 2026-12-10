@@ -16,7 +16,7 @@ const statusId = `${id}-status`;
 const topicLabels = Object.fromEntries(topics.map((topic) => [topic.slug, topic.name]));
 const filters = [
   { name: "type", label: "类型", all: "全部类型" },
-  { name: "topic", label: "主题", all: "全部主题" },
+  { name: "topic", label: "分类", all: "全部分类" },
   { name: "tag", label: "标签", all: "全部标签" },
 ] as const;
 ---
@@ -41,7 +41,7 @@ const filters = [
         enterkeyhint="search"
         autocomplete="off"
         spellcheck="false"
-        placeholder="搜索文章、研究与标签"
+        placeholder="搜索文章、教程与标签"
         role="combobox"
         aria-autocomplete="list"
         aria-haspopup="listbox"

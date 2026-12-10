@@ -1,350 +1,429 @@
 ---
-import PostList from "../components/PostList.astro";
+import HeroScene from "../components/HeroScene.astro";
+import PostCard from "../components/PostCard.astro";
+import Sidebar from "../components/Sidebar.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getTopic, now, nowUpdated, site, topics } from "../data/site";
-import { articleHref, getPublishedArticles, topicHref } from "../utils/articles";
-import { getPublishedProjects, getPublishedResearch } from "../utils/content";
-import { isoDate } from "../utils/format";
+import { heroPhrases, site, topics } from "../data/site";
+import { toolGroups, toolHref } from "../data/tools";
+import { getPublishedArticles, topicHref } from "../utils/articles";
 
-const [articles, research, projects] = await Promise.all([
-  getPublishedArticles(),
-  getPublishedResearch(),
-  getPublishedProjects(),
-]);
-const latest = articles.slice(0, 6).map((article) => ({
-  href: articleHref(article),
-  title: article.data.title,
-  date: isoDate(article.data.pubDate),
-  dateTime: article.data.pubDate.toISOString(),
-  meta: [getTopic(article.data.topic).name, ...(article.data.series ? [article.data.series] : [])],
+const articles = await getPublishedArticles();
+const latest = articles.slice(0, 8);
+const topicTiles = topics.map((topic) => ({
+  ...topic,
+  count: articles.filter((article) => article.data.topic === topic.slug).length,
 }));
-const topicCounts = topics
-  .map((topic) => ({
-    ...topic,
-    count: articles.filter((article) => article.data.topic === topic.slug).length,
-  }))
-  .filter((topic) => topic.count > 0);
-const projectTitle = (slug: string) => projects.find((project) => project.data.slug === slug);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: site.name,
+  alternateName: site.englishName,
+  url: site.url,
+  description: site.description,
+  inLanguage: "zh-CN",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: `${site.url}/search/?q={search_term_string}`,
+    "query-input": "required name=search_term_string",
+  },
+};
 ---
 
-<BaseLayout
-  description={site.description}
-  jsonLd={[
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      name: site.name,
-      url: site.url,
-      description: site.description,
-      inLanguage: "zh-CN",
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      name: site.name,
-      url: site.url,
-      sameAs: [site.github],
-      knowsAbout: ["难熔高熵合金", "分子动力学", "机器学习", "工程系统"],
-    },
-  ]}
->
-  <div class="container page">
-    <section class="intro" aria-labelledby="home-title">
-      <h1 id="home-title">
-        我是 {site.name}，<br class="intro-break" />一个会写代码的材料研究者。
-      </h1>
-      <p class="intro-text">
-        我研究 VNbTaTiZr
-        难熔高熵合金在原子尺度上如何变形，用分子动力学和机器学习理解它的强度从何而来；也把研究里养成的方法带到服务器、自动化和这个网站上。这里是我的长期笔记，写给同行，也写给以后的自己。
+<BaseLayout jsonLd={jsonLd} bodyClass="is-home">
+  <section class="hero" aria-labelledby="hero-title">
+    <HeroScene />
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="container hero-content">
+      <p class="hero-hello">👋 欢迎光临</p>
+      <h1 class="hero-title font-display" id="hero-title">{site.name}</h1>
+      <p class="hero-sub">
+        <span class="sr-only">{heroPhrases.join("；")}</span>
+        <span aria-hidden="true" data-typewriter data-phrases={JSON.stringify(heroPhrases)}
+          >{heroPhrases[0]}</span
+        ><span class="caret" aria-hidden="true"></span>
       </p>
-      <p class="intro-links">
-        <a class="text-link" href="/articles/">读文章 →</a>
-        <a href="/research/">研究方向</a>
-        <a href="/about/">关于我</a>
-        <a href={site.github} target="_blank" rel="noreferrer">GitHub</a>
-        <a href="/rss.xml">RSS</a>
-      </p>
-    </section>
-
-    <section class="ledger" aria-labelledby="now-title">
-      <h2 class="ledger-label" id="now-title">
-        现在<small>更新于 {nowUpdated}</small>
-      </h2>
-      <ul class="ledger-body now-list">
-        {
-          now.map((item) => (
-            <li>
-              <span class="now-label">{item.label}</span>
-              <a href={item.href}>{item.text}</a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <section class="ledger" aria-labelledby="latest-title">
-      <h2 class="ledger-label" id="latest-title"><a href="/articles/">最近文章</a></h2>
-      <div class="ledger-body">
-        <PostList items={latest} label="最近文章" />
-        <p class="ledger-more">
-          <a class="text-link" href="/articles/">全部 {articles.length} 篇文章 →</a>
-        </p>
+      <div class="hero-actions">
+        <a class="button" href="#latest">📚 开始阅读</a>
+        <a class="button hero-ghost" href="/tools/">🛠️ 小工具箱</a>
       </div>
-    </section>
+    </div>
+    <a class="hero-scroll" href="#latest" aria-label="向下滚动到最新文章">
+      <span aria-hidden="true"></span>
+    </a>
+  </section>
 
-    <section class="ledger" aria-labelledby="research-title">
-      <h2 class="ledger-label" id="research-title"><a href="/research/">研究</a></h2>
-      <ol class="ledger-body research-list">
-        {
-          research.map((entry, index) => (
+  <div class="container page home-page">
+    <div class="layout">
+      <div class="layout-main">
+        <section class="card" aria-labelledby="topics-title">
+          <h2 class="section-title font-display" id="topics-title">
+            <span class="emoji" aria-hidden="true">🧭</span> 分类导航
+          </h2>
+          <ul class="topic-tiles">
+            {
+              topicTiles.map((topic) => (
+                <li>
+                  <a class="topic-tile" href={topicHref(topic.slug)} style={`--hue:${topic.hue}`}>
+                    <span class="topic-tile-emoji" aria-hidden="true">
+                      {topic.emoji}
+                    </span>
+                    <span class="topic-tile-name">{topic.name}</span>
+                    <span class="topic-tile-count">{topic.count} 篇</span>
+                  </a>
+                </li>
+              ))
+            }
             <li>
-              <span class="research-index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3>
-                  <a href={`/research/${entry.data.slug}/`}>{entry.data.title}</a>
-                </h3>
-                <p>{entry.data.summary}</p>
-                {entry.data.relatedProjects.length > 0 && (
-                  <p class="research-projects">
-                    项目：
-                    {entry.data.relatedProjects
-                      .map(projectTitle)
-                      .filter((project) => project !== undefined)
-                      .map((project, position) => (
-                        <>
-                          {position > 0 && "、"}
-                          <a href={`/projects/${project.data.slug}/`}>{project.data.title}</a>
-                        </>
-                      ))}
-                  </p>
-                )}
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </section>
-
-    <section class="ledger" aria-labelledby="topics-title">
-      <h2 class="ledger-label" id="topics-title">按主题</h2>
-      <ul class="ledger-body topic-grid">
-        {
-          topicCounts.map((topic) => (
-            <li>
-              <a href={topicHref(topic.slug)}>
-                <span class="topic-name">
-                  {topic.name}
-                  <span class="topic-count">{topic.count}</span>
-                </span>
-                <span class="topic-description">{topic.description}</span>
+              <a class="topic-tile" href="/tools/" style="--hue:280">
+                <span class="topic-tile-emoji" aria-hidden="true">🛠️</span>
+                <span class="topic-tile-name">小工具</span>
+                <span class="topic-tile-count">{toolGroups.length} 组</span>
               </a>
             </li>
-          ))
-        }
-      </ul>
-    </section>
+          </ul>
+        </section>
+
+        <section id="latest" class="latest" aria-labelledby="latest-title">
+          <div class="latest-head">
+            <h2 class="section-title font-display" id="latest-title">
+              <span class="emoji" aria-hidden="true">✨</span> 最新文章
+            </h2>
+            <a class="text-link" href="/articles/">全部归档 →</a>
+          </div>
+          <div class="post-cards">
+            {latest.map((article, index) => <PostCard article={article} flip={index % 2 === 1} />)}
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="tools-title">
+          <div class="latest-head">
+            <h2 class="section-title font-display" id="tools-title">
+              <span class="emoji" aria-hidden="true">🧰</span> 常用小工具
+            </h2>
+            <a class="text-link" href="/tools/">全部工具 →</a>
+          </div>
+          <ul class="tool-teasers">
+            {
+              toolGroups.map((group) => (
+                <li style={`--hue:${group.hue}`}>
+                  <a class="tool-teaser" href={toolHref(group.slug)}>
+                    <span class="tool-teaser-emoji" aria-hidden="true">
+                      {group.emoji}
+                    </span>
+                    <span>
+                      <strong>{group.name}</strong>
+                      <span>{group.items.map((item) => item.name).join(" · ")}</span>
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      </div>
+
+      <Sidebar articles={articles} />
+    </div>
   </div>
 </BaseLayout>
 
 <style>
-  .intro {
-    max-width: 46rem;
-    padding-bottom: clamp(2.5rem, 6vw, 4rem);
+  .hero {
+    position: relative;
+    display: grid;
+    min-height: min(100svh, 56rem);
+    margin-top: calc(var(--header-height) * -1);
+    overflow: hidden;
+    place-items: center;
+    color: #fff;
   }
 
-  .intro h1 {
-    color: var(--ink);
-    font-size: clamp(1.875rem, 5.2vw, 3rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.3;
+  .hero-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgb(20 22 60 / 28%), transparent 62%),
+      linear-gradient(to bottom, rgb(20 22 60 / 22%), transparent 30%);
   }
 
-  .intro-text {
-    margin-top: 1.5rem;
-    color: var(--ink-soft);
-    font-size: clamp(1.0625rem, 1.6vw, 1.1875rem);
-    line-height: 1.95;
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    padding-block: calc(var(--header-height) + 2rem) 8rem;
+    text-align: center;
+    text-shadow: 0 2px 18px rgb(20 22 60 / 45%);
   }
 
-  .intro-links {
+  .hero-hello {
+    border-radius: 999px;
+    background: rgb(255 255 255 / 20%);
+    padding: 0.2rem 0.9rem;
+    font-size: 0.9375rem;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .hero-title {
+    margin-top: 0.75rem;
+    font-size: clamp(3.5rem, 13vw, 7rem);
+    line-height: 1.05;
+    letter-spacing: 0.06em;
+    animation: hero-pop 900ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+
+  .hero-sub {
+    min-height: 2em;
+    margin-top: 1rem;
+    font-size: clamp(1rem, 2.6vw, 1.35rem);
+    font-weight: 600;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 3px;
+    background: currentColor;
+    vertical-align: -0.15em;
+    animation: caret 1s steps(1) infinite;
+  }
+
+  .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.25rem;
-    margin-top: 1.25rem;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    text-shadow: none;
   }
 
-  .intro-links a {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    color: var(--muted);
-    font-size: 0.9375rem;
-    text-decoration: none;
+  .hero-ghost,
+  :global(.dark) .hero-ghost {
+    background: rgb(255 255 255 / 18%);
+    color: #fff;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 70%);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
-  .intro-links a:hover {
-    color: var(--accent);
-  }
-
-  .intro-links a.text-link {
-    color: var(--accent);
-  }
-
-  @media (max-width: 559px) {
-    .intro-break {
-      display: none;
-    }
-  }
-
-  .now-list {
+  .hero-scroll {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    z-index: 1;
     display: grid;
-    gap: 0.9rem;
-    list-style: none;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    transform: translateX(-50%);
+  }
+
+  .hero-scroll span {
+    width: 14px;
+    height: 14px;
+    border-right: 3px solid #fff;
+    border-bottom: 3px solid #fff;
+    transform: rotate(45deg);
+    animation: nudge 1.6s ease-in-out infinite;
+  }
+
+  .home-page {
+    position: relative;
+    z-index: 2;
+    margin-top: -3rem;
+  }
+
+  .topic-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
     margin: 0;
     padding: 0;
-  }
-
-  .now-list li {
-    display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr);
-    gap: 0.75rem;
-    line-height: 1.8;
-  }
-
-  .now-label {
-    color: var(--accent);
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.95;
-  }
-
-  .now-list a {
-    color: var(--ink-soft);
-    text-decoration: none;
-  }
-
-  .now-list a:hover {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-  }
-
-  .ledger-more {
-    margin-top: 1rem;
-    font-size: 0.9375rem;
-  }
-
-  .research-list {
-    display: grid;
-    gap: 1.75rem;
     list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .research-list li {
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-
-  .research-index {
-    color: var(--faint);
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    font-variant-numeric: oldstyle-nums;
-    line-height: 1.7;
-  }
-
-  .research-list h3 {
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.6;
-  }
-
-  .research-list h3 a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .research-list h3 a:hover {
-    color: var(--accent);
-  }
-
-  .research-list p {
-    margin-top: 0.35rem;
-    color: var(--muted);
-    font-size: 0.9375rem;
-    line-height: 1.8;
-  }
-
-  .research-list .research-projects {
-    color: var(--faint);
-    font-size: 0.875rem;
-  }
-
-  .research-projects a {
-    color: var(--ink-soft);
-    text-decoration-color: var(--rule-strong);
-  }
-
-  .research-projects a:hover {
-    color: var(--accent);
-  }
-
-  .topic-grid {
-    display: grid;
-    gap: 0.75rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
   }
 
   @media (min-width: 640px) {
-    .topic-grid {
+    .topic-tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .topic-tile {
+    display: grid;
+    gap: 0.1rem;
+    justify-items: start;
+    border-radius: var(--radius);
+    background: hsl(var(--hue) 90% 62% / 11%);
+    padding: 0.85rem 1rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      transform 200ms cubic-bezier(0.3, 1.5, 0.5, 1),
+      background-color 200ms ease;
+  }
+
+  .topic-tile:hover {
+    background: hsl(var(--hue) 90% 62% / 22%);
+    transform: translateY(-3px) rotate(-1deg);
+  }
+
+  .topic-tile-emoji {
+    font-size: 1.6rem;
+    line-height: 1.3;
+  }
+
+  .topic-tile:hover .topic-tile-emoji {
+    animation: wobble 500ms ease;
+  }
+
+  .topic-tile-name {
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .topic-tile-count {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .latest-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .latest {
+    scroll-margin-top: calc(var(--header-height) + 1rem);
+  }
+
+  .post-cards {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .tool-teasers {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 640px) {
+    .tool-teasers {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  .topic-grid a {
-    display: grid;
-    height: 100%;
-    gap: 0.25rem;
+  .tool-teaser {
+    display: flex;
+    min-height: 100%;
+    align-items: flex-start;
+    gap: 0.85rem;
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     padding: 0.9rem 1rem;
+    color: var(--ink);
     text-decoration: none;
     transition:
-      border-color 140ms ease,
-      background-color 140ms ease;
+      border-color 160ms ease,
+      transform 160ms ease;
   }
 
-  .topic-grid a:hover {
-    border-color: var(--accent);
-    background: var(--paper-raised);
+  .tool-teaser:hover {
+    border-color: hsl(var(--hue) 80% 60%);
+    transform: translateY(-2px);
   }
 
-  .topic-name {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    color: var(--ink);
-    font-weight: 600;
+  .tool-teaser-emoji {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    flex: none;
+    place-items: center;
+    border-radius: 12px;
+    background: hsl(var(--hue) 90% 62% / 15%);
+    font-size: 1.35rem;
   }
 
-  .topic-count {
-    color: var(--faint);
-    font-family: var(--font-serif);
-    font-weight: 400;
+  .tool-teaser strong {
+    display: block;
+    font-size: 0.9375rem;
   }
 
-  .topic-description {
+  .tool-teaser span span {
+    display: block;
+    margin-top: 0.15rem;
     color: var(--muted);
-    font-size: 0.875rem;
-    line-height: 1.7;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  /* Transform only: fading in from opacity 0 would delay the LCP paint. */
+  @keyframes hero-pop {
+    from {
+      transform: translateY(18px) scale(0.92);
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes nudge {
+    50% {
+      transform: translateY(6px) rotate(45deg);
+    }
+  }
+
+  @keyframes wobble {
+    25% {
+      transform: rotate(-12deg);
+    }
+
+    75% {
+      transform: rotate(12deg);
+    }
   }
 </style>
+
+<script>
+  const target = document.querySelector<HTMLElement>("[data-typewriter]");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (target && !reduced) {
+    const phrases = JSON.parse(target.dataset.phrases ?? "[]") as string[];
+    let phrase = 0;
+    let length = phrases[0]?.length ?? 0;
+    let deleting = true;
+
+    const tick = () => {
+      const current = [...(phrases[phrase] ?? "")];
+      if (deleting) {
+        length -= 1;
+        if (length <= 0) {
+          deleting = false;
+          phrase = (phrase + 1) % phrases.length;
+        }
+      } else {
+        length += 1;
+        if (length >= current.length) {
+          deleting = true;
+          target.textContent = current.join("");
+          window.setTimeout(tick, 2400);
+          return;
+        }
+      }
+      target.textContent = [...(phrases[phrase] ?? "")].slice(0, Math.max(length, 0)).join("");
+      window.setTimeout(tick, deleting ? 40 : 110);
+    };
+
+    window.setTimeout(tick, 2600);
+  }
+</script>

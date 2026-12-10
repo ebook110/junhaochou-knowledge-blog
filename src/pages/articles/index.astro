@@ -1,5 +1,6 @@
 ---
 import PostList from "../../components/PostList.astro";
+import Sidebar from "../../components/Sidebar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getTopic, site, topics } from "../../data/site";
 import {
@@ -8,8 +9,6 @@ import {
   getPublishedArticles,
   seriesHref,
   seriesNames,
-  tagCounts,
-  tagHref,
   topicHref,
 } from "../../utils/articles";
 import { monthDay, year } from "../../utils/format";
@@ -27,102 +26,100 @@ const groups = years.map((value) => ({
       date: monthDay(article.data.pubDate),
       dateTime: article.data.pubDate.toISOString(),
       meta: [
-        getTopic(article.data.topic).name,
+        `${getTopic(article.data.topic).emoji} ${getTopic(article.data.topic).name}`,
         ...(article.data.series ? [article.data.series] : []),
       ],
       attributes: { "data-topic": article.data.topic },
     })),
 }));
-const topicFilters = topics
-  .map((topic) => ({
-    ...topic,
-    count: articles.filter((article) => article.data.topic === topic.slug).length,
-  }))
-  .filter((topic) => topic.count > 0);
+const topicFilters = topics.map((topic) => ({
+  ...topic,
+  count: articles.filter((article) => article.data.topic === topic.slug).length,
+}));
 const series = seriesNames(articles).map((name) => ({
   name,
   count: bySeries(articles, name).length,
 }));
-const tags = tagCounts(articles);
-const description = "科研计算、工程运维、方法工具与数字生活的长期记录，按年份排列。";
+const description =
+  "比特小屋的全部文章：软件工具、开源项目、VPS 与服务器、eSIM 与数码、加密货币与理财，按年份排列。";
 ---
 
 <BaseLayout
-  title="文章"
+  title="文章归档"
   description={description}
   jsonLd={{
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "文章",
+    name: "文章归档",
     url: new URL("/articles/", site.url).toString(),
     description,
     inLanguage: "zh-CN",
   }}
 >
   <div class="container page">
-    <header class="page-head">
-      <h1 class="page-title">文章</h1>
-      <p class="page-lead">
-        关于科研计算、工程运维和工具方法的长期记录。每篇都写明发布、更新与最后验证的日期，旧经验不会被当成当前结论。
-      </p>
-    </header>
+    <div class="layout">
+      <div class="layout-main">
+        <header class="card page-banner">
+          <p class="eyebrow">📚 ARCHIVE</p>
+          <h1 class="page-title font-display">文章归档</h1>
+          <p class="page-lead">
+            一共 {articles.length} 篇。每篇都写明发布、更新与最后验证的日期，旧经验不会被当成当前结论。
+          </p>
 
-    <nav class="topic-filter chip-row" aria-label="按主题筛选" data-topic-filter>
-      <a class="chip" href="/articles/" data-topic-link="" aria-current="true">
-        全部 {articles.length}
-      </a>
-      {
-        topicFilters.map((topic) => (
-          <a class="chip" href={topicHref(topic.slug)} data-topic-link={topic.slug}>
-            {topic.name} {topic.count}
-          </a>
-        ))
-      }
-    </nav>
-    <p class="filter-status" data-topic-status role="status" aria-live="polite"></p>
-
-    <div class="archive">
-      {
-        groups.map((group) => (
-          <section class="ledger" data-year-group aria-labelledby={`year-${group.year}`}>
-            <h2 class="ledger-label year-label" id={`year-${group.year}`}>
-              {group.year}
-            </h2>
-            <div class="ledger-body">
-              <PostList items={group.items} label={`${group.year} 年文章`} />
-            </div>
-          </section>
-        ))
-      }
-    </div>
-
-    <section class="ledger" aria-labelledby="series-title">
-      <h2 class="ledger-label" id="series-title"><a href="/series/">系列</a></h2>
-      <ul class="ledger-body index-list">
-        {
-          series.map((item) => (
-            <li>
-              <a href={seriesHref(item.name)}>{item.name}</a>
-              <span>{item.count} 篇</span>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <section class="ledger" aria-labelledby="tags-title">
-      <h2 class="ledger-label" id="tags-title"><a href="/tags/">标签</a></h2>
-      <div class="ledger-body chip-row">
-        {
-          tags.map((item) => (
-            <a class="chip" href={tagHref(item.tag)}>
-              {item.tag}
-              {item.count > 1 && <span class="chip-count">{item.count}</span>}
+          <nav class="topic-filter chip-row" aria-label="按分类筛选" data-topic-filter>
+            <a class="chip" href="/articles/" data-topic-link="" aria-current="true">
+              🌈 全部 {articles.length}
             </a>
-          ))
+            {
+              topicFilters.map((topic) => (
+                <a class="chip" href={topicHref(topic.slug)} data-topic-link={topic.slug}>
+                  <span aria-hidden="true">{topic.emoji}</span> {topic.name} {topic.count}
+                </a>
+              ))
+            }
+          </nav>
+          <p class="filter-status" data-topic-status role="status" aria-live="polite"></p>
+        </header>
+
+        <div class="card archive">
+          {
+            groups.map((group) => (
+              <section class="year-group" data-year-group aria-labelledby={`year-${group.year}`}>
+                <h2 class="year-label font-display" id={`year-${group.year}`}>
+                  {group.year}
+                </h2>
+                <PostList items={group.items} label={`${group.year} 年文章`} />
+              </section>
+            ))
+          }
+          <p class="archive-empty" data-archive-empty hidden>
+            这个分类还没有文章，小屋主人正在努力码字中 ✍️
+          </p>
+        </div>
+
+        {
+          series.length > 0 && (
+            <section class="card" aria-labelledby="series-title">
+              <h2 class="section-title font-display" id="series-title">
+                <span class="emoji" aria-hidden="true">
+                  📖
+                </span>
+                <a href="/series/">系列教程</a>
+              </h2>
+              <ul class="index-list">
+                {series.map((item) => (
+                  <li>
+                    <a href={seriesHref(item.name)}>{item.name}</a>
+                    <span>{item.count} 篇</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
         }
       </div>
-    </section>
+      <Sidebar articles={articles} />
+    </div>
   </div>
 </BaseLayout>
 
@@ -146,10 +143,14 @@ const description = "科研计算、工程运维、方法工具与数字生活�
     groups.forEach((group) => {
       group.hidden = !group.querySelector("[data-topic]:not([hidden])");
     });
+    const empty = document.querySelector<HTMLElement>("[data-archive-empty]");
+    if (empty) empty.hidden = groups.some((group) => !group.hidden);
     if (status && announce) {
       const count = items.filter((item) => !item.hidden).length;
       const name = links.find((link) => link.dataset.topicLink === active)?.textContent?.trim();
-      status.textContent = active ? `正在显示「${name}」主题下的文章，共 ${count} 篇。` : "";
+      status.textContent = active
+        ? `正在显示「${name?.replace(/\s*\d+$/u, "")}」分类下的文章，共 ${count} 篇。`
+        : "";
     }
   };
 
@@ -166,8 +167,28 @@ const description = "科研计算、工程运维、方法工具与数字生活�
 </script>
 
 <style>
+  .page-banner {
+    background:
+      radial-gradient(
+        circle at 92% 10%,
+        color-mix(in srgb, var(--pink) 18%, transparent),
+        transparent 40%
+      ),
+      radial-gradient(
+        circle at 0% 100%,
+        color-mix(in srgb, var(--accent) 14%, transparent),
+        transparent 45%
+      ),
+      var(--paper-raised);
+  }
+
+  .page-banner .page-title {
+    margin-top: 0.35rem;
+    font-weight: 400;
+  }
+
   .topic-filter {
-    margin-top: 2rem;
+    margin-top: 1.5rem;
   }
 
   .filter-status {
@@ -177,17 +198,29 @@ const description = "科研计算、工程运维、方法工具与数字生活�
     font-size: 0.875rem;
   }
 
-  .archive {
-    margin-top: 0.5rem;
+  .year-group + .year-group {
+    margin-top: 1.5rem;
   }
 
   .year-label {
-    color: var(--ink);
-    font-family: var(--font-serif);
-    font-size: 1.375rem;
-    font-weight: 600;
-    font-variant-numeric: oldstyle-nums;
-    letter-spacing: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--accent);
+    font-size: 1.75rem;
+    font-weight: 400;
+  }
+
+  .year-label::before {
+    content: "📅";
+    font-size: 1.1rem;
+  }
+
+  .archive-empty {
+    padding: 2rem 0;
+    color: var(--muted);
+    text-align: center;
   }
 
   .index-list {
@@ -200,10 +233,10 @@ const description = "科研计算、工程运维、方法工具与数字生活�
 
   .index-list li {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    border-bottom: 1px dotted var(--rule-strong);
+    border-bottom: 1px dashed var(--rule);
   }
 
   .index-list a {
@@ -224,9 +257,8 @@ const description = "科研计算、工程运维、方法工具与数字生活�
     font-size: 0.875rem;
   }
 
-  .chip-count {
-    margin-left: 0.35rem;
-    color: var(--faint);
-    font-size: 0.75rem;
+  .section-title a {
+    color: inherit;
+    text-decoration: none;
   }
 </style>

@@ -1,0 +1,204 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { linkGroups } from "../data/links";
+import { site } from "../data/site";
+
+const total = linkGroups.reduce((sum, group) => sum + group.links.length, 0);
+const description = `${site.name}常逛的博客、社区、开源项目与文档站点，共 ${total} 个。`;
+---
+
+<BaseLayout title="友链" description={description}>
+  <div class="container page links-page">
+    <header class="page-head">
+      <p class="eyebrow">🔗 LINKS</p>
+      <h1 class="page-title font-display">友情链接</h1>
+      <p class="page-lead">
+        小屋主人常逛的宝藏站点。点击会在新标签页打开，本页不加载任何第三方图片或脚本。
+      </p>
+      <nav class="chip-row link-jump" aria-label="跳到分组">
+        {
+          linkGroups.map((group) => (
+            <a class="chip" href={`#${group.id}`}>
+              <span aria-hidden="true">{group.emoji}</span> {group.title}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+
+    {
+      linkGroups.map((group) => (
+        <section class="card link-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+          <h2 class="section-title font-display" id={`${group.id}-title`}>
+            <span class="emoji" aria-hidden="true">
+              {group.emoji}
+            </span>
+            {group.title}
+          </h2>
+          <p class="link-group-lead">{group.description}</p>
+          <ul class="link-grid">
+            {group.links.map((link) => (
+              <li>
+                <a
+                  class="link-card"
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={`--hue:${link.hue}`}
+                >
+                  <span class="link-avatar" aria-hidden="true">
+                    {link.initial}
+                  </span>
+                  <span class="link-text">
+                    <strong>{link.name}</strong>
+                    <span>{link.description}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <section class="card link-apply" aria-labelledby="apply-title">
+      <h2 class="section-title font-display" id="apply-title">
+        <span class="emoji" aria-hidden="true">🤝</span> 申请友链
+      </h2>
+      <p>
+        小屋目前保持匿名运营，友链申请<strong>暂未开放</strong
+        >。开放后会在这里公布格式与方式，欢迎技术类、原创内容为主的博客交换。
+      </p>
+      <pre><code>{`名称：${site.name}
+简介：${site.tagline}
+地址：${site.url}/
+图标：${site.url}/favicon.svg`}</code></pre>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .links-page {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .link-jump {
+    margin-top: 1.25rem;
+  }
+
+  .link-group {
+    scroll-margin-top: calc(var(--header-height) + 1rem);
+  }
+
+  .link-group .section-title {
+    margin-bottom: 0.25rem;
+  }
+
+  .link-group-lead {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .link-grid {
+    display: grid;
+    gap: 0.85rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 640px) {
+    .link-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .link-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .link-card {
+    display: flex;
+    height: 100%;
+    align-items: flex-start;
+    gap: 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 0.9rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      transform 200ms cubic-bezier(0.3, 1.5, 0.5, 1),
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .link-card:hover {
+    border-color: hsl(var(--hue) 80% 60%);
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-3px);
+  }
+
+  .link-avatar {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border-radius: 999px;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--hue) 85% 62%),
+      hsl(calc(var(--hue) + 35) 85% 66%)
+    );
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: 800;
+    transition: transform 400ms ease;
+  }
+
+  .link-card:hover .link-avatar {
+    transform: rotate(360deg);
+  }
+
+  .link-text {
+    display: grid;
+    min-width: 0;
+    gap: 0.15rem;
+  }
+
+  .link-text strong {
+    font-size: 0.9375rem;
+  }
+
+  .link-text span {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.65;
+  }
+
+  .link-apply p {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.85;
+  }
+
+  .link-apply strong {
+    color: var(--pink);
+  }
+
+  .link-apply pre {
+    margin-top: 1rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    padding: 1rem 1.25rem;
+    color: var(--code-ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.8;
+  }
+</style>

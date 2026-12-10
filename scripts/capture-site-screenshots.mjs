@@ -36,7 +36,7 @@ try {
       deviceScaleFactor: 1,
     });
     await context.addInitScript((theme) => {
-      localStorage.setItem("junhao-theme", theme);
+      localStorage.setItem("bitcabin-theme", theme);
     }, capture.theme);
     const page = await context.newPage();
     await page.goto(new URL(capture.path, baseUrl).toString(), { waitUntil: "networkidle" });

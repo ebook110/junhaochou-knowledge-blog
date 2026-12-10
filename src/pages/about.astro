@@ -1,283 +1,262 @@
 ---
+import Mascot from "../components/Mascot.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { site, tools } from "../data/site";
+import { site, topics } from "../data/site";
 
-const workflow = [
-  { title: "定义问题", description: "先说清材料对象、变量、适用范围，以及到底要回答什么。" },
-  { title: "建立方法链", description: "把模拟、数据处理、模型比较和后处理排成可复核的步骤。" },
+const pageDescription = `关于${site.name}：这里写什么、怎么写、站点用了哪些技术，以及内容使用边界。`;
+const principles = [
   {
-    title: "验证与解释",
-    description: "同时检查计算质量、预测可靠性，以及它们与材料机理是否一致。",
+    emoji: "🧪",
+    title: "亲手验证",
+    text: "教程里的命令和步骤尽量在干净环境里重新跑一遍，并写明最后验证日期。",
   },
-  { title: "沉淀为系统", description: "用 Git、类型化内容和自动检查，保留条件、版本与公开边界。" },
+  {
+    emoji: "🧾",
+    title: "说清边界",
+    text: "价格、政策和服务条款会变。文章会标出适用环境，旧经验不当成当前结论。",
+  },
+  {
+    emoji: "🛡️",
+    title: "合规优先",
+    text: "只写合法使用、风险识别与部署排障，不写规避监管、破解或任何滥用方法。",
+  },
+  {
+    emoji: "🙈",
+    title: "保持匿名",
+    text: "小屋不放个人信息，也没有评论系统和追踪 Cookie，安心看文章就好。",
+  },
 ];
-
-const pageDescription = "关于 JunhaoChou：研究方向、工作方法、公开边界、常用工具与联系方式。";
-const pageUrl = new URL("/about/", site.url).toString();
-const jsonLd = [
-  {
-    "@context": "https://schema.org",
-    "@type": "ProfilePage",
-    url: pageUrl,
-    mainEntity: {
-      "@type": "Person",
-      name: site.name,
-      url: site.url,
-      description: site.description,
-      sameAs: [site.github],
-      knowsAbout: [
-        "VNbTaTiZr 难熔高熵合金",
-        "分子动力学模拟",
-        "极限抗拉强度机器学习",
-        "工程自动化",
-      ],
-    },
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "首页", item: site.url },
-      { "@type": "ListItem", position: 2, name: "关于", item: pageUrl },
-    ],
-  },
+const stack = [
+  { name: "Astro", text: "静态生成，页面即文件" },
+  { name: "Tailwind CSS", text: "样式与设计令牌" },
+  { name: "Pagefind", text: "浏览器内全文搜索" },
+  { name: "Shiki / KaTeX / Mermaid", text: "代码、公式与图表" },
+  { name: "Web Audio", text: "比特电台的原创 8-bit 音乐" },
+  { name: "Canvas", text: "背景粒子与点击特效" },
 ];
 ---
 
-<BaseLayout title="关于" description={pageDescription} ogType="profile" jsonLd={jsonLd}>
-  <div class="container page">
-    <header class="page-head">
-      <h1 class="page-title">关于 {site.name}</h1>
-      <p class="page-lead">
-        我是一名会写代码的材料研究者，关注难熔高熵合金的微观变形、力学响应与数据解释，也把研究中形成的方法延伸到工程系统和长期知识管理。
-      </p>
+<BaseLayout title="关于小屋" description={pageDescription}>
+  <div class="container page about">
+    <header class="page-head about-head">
+      <Mascot size={120} class="about-mascot" label="站点吉祥物小比特" />
+      <div>
+        <p class="eyebrow">🐾 ABOUT</p>
+        <h1 class="page-title font-display">关于{site.name}</h1>
+        <p class="page-lead">
+          {site.name}（{
+            site.englishName
+          }）是一个匿名的科技博客。小屋主人喜欢折腾服务器、试用新软件、研究 eSIM
+          和数码产品，也关注加密货币与个人理财。把踩过的坑写下来，希望你少走一点弯路。
+        </p>
+      </div>
     </header>
 
-    <section class="ledger about-first" aria-labelledby="story-title">
-      <h2 class="ledger-label" id="story-title">在做什么</h2>
-      <div class="ledger-body about-prose">
-        <p>
-          当前研究围绕 VNbTaTiZr（Nb-Ta-Ti-V-Zr）难熔高熵合金展开：从势函数核对、LAMMPS
-          拉伸模拟，到位错、孪晶和结构演化分析，目标是把原子尺度的变化与宏观力学响应放进同一条证据链里理解。
-        </p>
-        <p>
-          数据工作关注极限抗拉强度（UTS）的预测与解释。GPR、XGBoost、SVR、随机森林、RFECV 和 SHAP
-          不只是提高精度的工具，也用来检查特征作用是否符合材料机理、模型判断能否被复核。
-        </p>
-        <p>
-          工程实践是另一半：把脚本、内容、部署和验证组织成稳定的系统。这个网站既是公开笔记，也是一个持续接受类型检查、静态搜索和可回滚发布约束的工程项目。
-        </p>
-      </div>
-    </section>
-
-    <section class="ledger" aria-labelledby="method-title">
-      <h2 class="ledger-label" id="method-title">工作方法</h2>
-      <ol class="ledger-body method-list">
-        {
-          workflow.map((step, index) => (
-            <li>
-              <span class="method-index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3>{step.title}</h3>
-                <p>{step.description}</p>
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </section>
-
-    <section class="ledger" aria-labelledby="boundary-title">
-      <h2 class="ledger-label" id="boundary-title">公开边界</h2>
-      <div class="ledger-body about-prose">
-        <p>
-          本站公开研究问题、方法、工具、复现思路和已经适合发布的技术记录，不公开未发表的实验或模拟结果、完整参数矩阵、候选配方、敏感研究文件、访问凭据或服务器信息。
-        </p>
-        <p>
-          涉及金融、隐私、网络服务与服务器的内容，以合法使用、风险识别、合规说明、常规部署和故障排查为边界。当前证据不能支持的结论，会明确保留不确定性。
-        </p>
-      </div>
-    </section>
-
-    <section class="ledger" id="tools" aria-labelledby="tools-title">
-      <h2 class="ledger-label" id="tools-title">
-        常用工具<small>均链接到官方来源</small>
+    <section class="card about-section" aria-labelledby="about-topics">
+      <h2 class="section-title font-display" id="about-topics">
+        <span class="emoji" aria-hidden="true">🗂️</span> 这里写什么
       </h2>
-      <ul class="ledger-body tool-list">
+      <ul class="about-topics">
         {
-          tools.map((tool) => (
-            <li>
-              <a href={tool.href} target="_blank" rel="noreferrer">
-                {tool.name}
+          topics.map((topic) => (
+            <li style={`--hue:${topic.hue}`}>
+              <a href={`/articles/?topic=${topic.slug}`}>
+                <span class="about-topic-emoji" aria-hidden="true">
+                  {topic.emoji}
+                </span>
+                <strong>{topic.name}</strong>
+                <span>{topic.description}</span>
               </a>
-              <span>{tool.description}</span>
             </li>
           ))
         }
       </ul>
     </section>
 
-    <section class="ledger" id="contact" aria-labelledby="contact-title">
-      <h2 class="ledger-label" id="contact-title">联系</h2>
-      <div class="ledger-body about-prose">
-        <p>想讨论材料计算、数据分析、工程系统或本站内容，欢迎通过邮件或 GitHub 联系。</p>
-        <dl class="contact-list">
-          <div>
-            <dt>邮件</dt>
-            <dd><a href={`mailto:${site.email}`}>{site.email}</a></dd>
-          </div>
-          <div>
-            <dt>GitHub</dt>
-            <dd>
-              <a href={site.github} target="_blank" rel="noreferrer">
-                {site.github.replace("https://", "")}
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt>订阅</dt>
-            <dd><a href="/rss.xml">RSS</a></dd>
-          </div>
-        </dl>
-        <p id="friends" class="friends-note">
-          友情链接人工维护，只收录内容合法、稳定、有明确技术或学习价值的站点，不做商业互推。交换友链请发邮件说明站点与主题。
-        </p>
-      </div>
+    <section class="card about-section" aria-labelledby="about-principles">
+      <h2 class="section-title font-display" id="about-principles">
+        <span class="emoji" aria-hidden="true">📐</span> 写作原则
+      </h2>
+      <ul class="about-principles">
+        {
+          principles.map((item) => (
+            <li>
+              <span class="about-principle-emoji" aria-hidden="true">
+                {item.emoji}
+              </span>
+              <strong>{item.title}</strong>
+              <p>{item.text}</p>
+            </li>
+          ))
+        }
+      </ul>
     </section>
+
+    <div class="about-grid">
+      <section class="card about-section" aria-labelledby="about-stack">
+        <h2 class="section-title font-display" id="about-stack">
+          <span class="emoji" aria-hidden="true">🧱</span> 小屋的砖瓦
+        </h2>
+        <dl class="fact-list">
+          {
+            stack.map((item) => (
+              <div>
+                <dt>{item.name}</dt>
+                <dd>{item.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="card about-section" aria-labelledby="about-boundary">
+        <h2 class="section-title font-display" id="about-boundary">
+          <span class="emoji" aria-hidden="true">⚠️</span> 免责声明
+        </h2>
+        <div class="about-boundary">
+          <p>
+            本站内容仅供学习与交流。涉及加密货币、投资理财的文章和计算器只做信息整理与数学演示，<strong
+              >不构成任何投资建议</strong
+            >，市场有风险，决策请独立判断。
+          </p>
+          <p>
+            涉及网络、VPS
+            与客户端的内容，只讨论合法合规的使用、部署和排障。请遵守你所在地区的法律法规及服务条款。
+          </p>
+          <p>文中提到的第三方产品与服务均与本站无利益关系；本站插画、吉祥物与背景音乐均为原创。</p>
+        </div>
+      </section>
+    </div>
   </div>
 </BaseLayout>
 
 <style>
-  .about-first {
-    margin-top: clamp(2rem, 5vw, 3rem);
-  }
-
-  .about-prose p {
-    color: var(--ink-soft);
-    line-height: 1.95;
-  }
-
-  .about-prose p + p {
-    margin-top: 1rem;
-  }
-
-  .method-list {
+  .about {
     display: grid;
-    gap: 1.25rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    gap: 1.5rem;
   }
 
-  @media (min-width: 640px) {
-    .method-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.5rem 2rem;
+  .about-head {
+    display: grid;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 720px) {
+    .about-head {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 2rem;
     }
   }
 
-  .method-list li {
+  .about-head :global(.about-mascot) {
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .about-head .page-title {
+    margin-top: 0.25rem;
+  }
+
+  .about-topics,
+  .about-principles {
     display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    gap: 0.5rem;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .method-index {
-    color: var(--accent);
-    font-family: var(--font-serif);
-    font-size: 1.0625rem;
-    font-variant-numeric: oldstyle-nums;
-    line-height: 1.6;
+  @media (min-width: 640px) {
+    .about-topics,
+    .about-principles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
-  .method-list h3 {
+  @media (min-width: 1024px) {
+    .about-principles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .about-topics a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.75rem;
+    height: 100%;
+    border-radius: var(--radius);
+    background: hsl(var(--hue) 90% 62% / 10%);
+    padding: 0.85rem 1rem;
     color: var(--ink);
-    font-size: 1rem;
-    font-weight: 600;
+    text-decoration: none;
+    transition: transform 180ms ease;
   }
 
-  .method-list p {
+  .about-topics a:hover {
+    transform: translateY(-2px);
+  }
+
+  .about-topic-emoji {
+    grid-row: span 2;
+    font-size: 1.6rem;
+  }
+
+  .about-topics span:last-child {
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  .about-principles li {
+    border-radius: var(--radius);
+    background: var(--paper-sunk);
+    padding: 1rem;
+  }
+
+  .about-principle-emoji {
+    display: block;
+    font-size: 1.6rem;
+  }
+
+  .about-principles strong {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--ink);
+  }
+
+  .about-principles p {
     margin-top: 0.25rem;
     color: var(--muted);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     line-height: 1.75;
   }
 
-  .tool-list {
+  .about-grid {
     display: grid;
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    gap: 1.5rem;
   }
 
-  .tool-list li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0 1rem;
-    border-bottom: 1px dotted var(--rule-strong);
+  @media (min-width: 900px) {
+    .about-grid {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
   }
 
-  .tool-list a {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    color: var(--ink);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .tool-list a::after {
-    margin-left: 0.3rem;
-    color: var(--faint);
-    font-size: 0.75rem;
-    content: "↗";
-  }
-
-  .tool-list a:hover {
-    color: var(--accent);
-  }
-
-  .tool-list span {
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .contact-list {
+  .about-boundary {
     display: grid;
-    gap: 0.5rem;
-    margin: 1.25rem 0 0;
-  }
-
-  .contact-list div {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    align-items: baseline;
-  }
-
-  .contact-list dt {
-    color: var(--faint);
-    font-size: 0.875rem;
-  }
-
-  .contact-list dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .contact-list a {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    color: var(--accent);
-  }
-
-  .friends-note {
-    margin-top: 1.25rem;
-    color: var(--muted);
+    gap: 0.75rem;
+    color: var(--ink-soft);
     font-size: 0.9375rem;
+    line-height: 1.85;
+  }
+
+  .about-boundary strong {
+    color: var(--pink);
+  }
+
+  @keyframes float {
+    50% {
+      transform: translateY(-8px);
+    }
   }
 </style>

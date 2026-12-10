@@ -28,7 +28,7 @@ const { items, label } = Astro.props;
             </time>
           )}
           <span>
-            <span class="post-title">{item.title}</span>
+            <span class="post-title font-display">{item.title}</span>
             {item.summary && <span class="post-summary block">{item.summary}</span>}
             {item.meta && item.meta.length > 0 && (
               <span class="post-meta mt-1">

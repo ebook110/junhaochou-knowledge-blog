@@ -1,0 +1,199 @@
+---
+import ToolShell from "../../components/ToolShell.astro";
+
+const ports = [
+  { port: "22", protocol: "TCP", service: "SSH", note: "远程登录。建议改用密钥登录并限制来源。" },
+  { port: "53", protocol: "TCP/UDP", service: "DNS", note: "域名解析。" },
+  { port: "80", protocol: "TCP", service: "HTTP", note: "网页明文访问，通常跳转到 443。" },
+  {
+    port: "443",
+    protocol: "TCP/UDP",
+    service: "HTTPS / HTTP3",
+    note: "加密网页访问，QUIC 走 UDP。",
+  },
+  {
+    port: "25 / 465 / 587",
+    protocol: "TCP",
+    service: "SMTP",
+    note: "发信。多数云厂商默认封禁 25。",
+  },
+  { port: "993 / 995", protocol: "TCP", service: "IMAPS / POP3S", note: "加密收信。" },
+  {
+    port: "3306",
+    protocol: "TCP",
+    service: "MySQL / MariaDB",
+    note: "数据库，不要直接暴露到公网。",
+  },
+  { port: "5432", protocol: "TCP", service: "PostgreSQL", note: "数据库，不要直接暴露到公网。" },
+  { port: "6379", protocol: "TCP", service: "Redis", note: "务必设置密码并只监听内网。" },
+  { port: "27017", protocol: "TCP", service: "MongoDB", note: "务必开启认证并只监听内网。" },
+  {
+    port: "2375 / 2376",
+    protocol: "TCP",
+    service: "Docker API",
+    note: "2375 无加密，切勿对外开放。",
+  },
+  { port: "3389", protocol: "TCP", service: "RDP", note: "Windows 远程桌面，建议走 VPN。" },
+  {
+    port: "8080 / 8443",
+    protocol: "TCP",
+    service: "备用 HTTP(S)",
+    note: "常见于面板、反向代理后端。",
+  },
+  { port: "51820", protocol: "UDP", service: "WireGuard", note: "WireGuard 默认端口。" },
+  { port: "123", protocol: "UDP", service: "NTP", note: "时间同步。" },
+];
+---
+
+<ToolShell slug="network">
+  <section class="card tool-card" id="subnet" aria-labelledby="subnet-title">
+    <h2 class="section-title font-display" id="subnet-title">
+      <span class="emoji" aria-hidden="true">🧮</span> IPv4 子网计算
+    </h2>
+    <p class="tool-lead">输入 IP 与前缀（CIDR），省略前缀时按 /24 计算。</p>
+    <div class="tool-form" data-subnet-form>
+      <label class="field">
+        IP / 前缀
+        <input type="text" value="192.168.1.10/24" data-subnet-input spellcheck="false" />
+      </label>
+    </div>
+    <p class="tool-error" data-subnet-error role="status" aria-live="polite"></p>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>网络地址</dt><dd data-sn="network">—</dd></div>
+      <div class="result-tile"><dt>广播地址</dt><dd data-sn="broadcast">—</dd></div>
+      <div class="result-tile"><dt>子网掩码</dt><dd data-sn="mask">—</dd></div>
+      <div class="result-tile"><dt>反掩码</dt><dd data-sn="wildcard">—</dd></div>
+      <div class="result-tile"><dt>首个可用</dt><dd data-sn="firstHost">—</dd></div>
+      <div class="result-tile"><dt>最后可用</dt><dd data-sn="lastHost">—</dd></div>
+      <div class="result-tile"><dt>可用主机数</dt><dd data-sn="hosts">—</dd></div>
+      <div class="result-tile"><dt>地址类型</dt><dd data-sn="scope">—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="bandwidth" aria-labelledby="bandwidth-title">
+    <h2 class="section-title font-display" id="bandwidth-title">
+      <span class="emoji" aria-hidden="true">📶</span> 带宽与流量换算
+    </h2>
+    <p class="tool-lead">
+      运营商标的是 Mbps（兆比特每秒），下载软件显示的是 MB/s（兆字节每秒），相差 8 倍。
+    </p>
+    <div class="tool-form cols-3" data-bw-form>
+      <label class="field">
+        带宽（Mbps）
+        <input type="number" min="0" step="any" value="100" data-bw-mbps />
+      </label>
+      <label class="field">
+        平均占用率（%）
+        <input type="number" min="0" max="100" step="any" value="30" data-bw-util />
+      </label>
+      <label class="field">
+        文件大小（GB）
+        <input type="number" min="0" step="any" value="10" data-bw-size />
+      </label>
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile is-key"><dt>理论下载速度</dt><dd data-bw-speed>—</dd></div>
+      <div class="result-tile"><dt>下载该文件约需</dt><dd data-bw-time>—</dd></div>
+      <div class="result-tile"><dt>按占用率每月流量</dt><dd data-bw-month>—</dd></div>
+      <div class="result-tile"><dt>跑满一个月</dt><dd data-bw-full>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="ports" aria-labelledby="ports-title">
+    <h2 class="section-title font-display" id="ports-title">
+      <span class="emoji" aria-hidden="true">🚪</span> 常用端口速查
+    </h2>
+    <p class="tool-lead">配置防火墙或安全组时的参考：只开放真正需要对外的端口。</p>
+    <div class="tool-form">
+      <label class="field">
+        筛选
+        <input type="search" placeholder="输入端口号或服务名，例如 443、ssh" data-port-filter />
+      </label>
+    </div>
+    <div class="tool-table-wrap">
+      <table class="tool-table">
+        <thead>
+          <tr
+            ><th scope="col">端口</th><th scope="col">协议</th><th scope="col">服务</th><th
+              scope="col">说明</th
+            ></tr
+          >
+        </thead>
+        <tbody>
+          {
+            ports.map((item) => (
+              <tr data-port-row={`${item.port} ${item.service} ${item.note}`.toLowerCase()}>
+                <td>
+                  <strong>{item.port}</strong>
+                </td>
+                <td>{item.protocol}</td>
+                <td>{item.service}</td>
+                <td>{item.note}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ToolShell>
+
+<script>
+  import {
+    downloadSeconds,
+    formatDuration,
+    formatNumber,
+    mbpsToMBps,
+    monthlyTraffic,
+    parseSubnet,
+  } from "../../scripts/tools/math";
+  import { readNumber, setText, watch } from "../../scripts/tools/ui";
+
+  watch("[data-subnet-form]", () => {
+    const input = document.querySelector<HTMLInputElement>("[data-subnet-input]")!;
+    const error = document.querySelector<HTMLElement>("[data-subnet-error]")!;
+    try {
+      const result = parseSubnet(input.value);
+      error.textContent = `${result.address}/${result.prefix} · 共 ${formatNumber(result.total, 0)} 个地址`;
+      for (const key of [
+        "network",
+        "broadcast",
+        "mask",
+        "wildcard",
+        "firstHost",
+        "lastHost",
+        "scope",
+      ] as const) {
+        setText(`[data-sn="${key}"]`, result[key]);
+      }
+      setText('[data-sn="hosts"]', formatNumber(result.hosts, 0));
+    } catch (cause) {
+      error.textContent = `❌ ${(cause as Error).message}`;
+    }
+  });
+
+  watch("[data-bw-form]", () => {
+    const mbps = readNumber("[data-bw-mbps]");
+    const utilisation = readNumber("[data-bw-util]") / 100;
+    const size = readNumber("[data-bw-size]");
+    const valid = mbps > 0;
+    setText("[data-bw-speed]", valid ? `${formatNumber(mbpsToMBps(mbps))} MB/s` : "—");
+    setText(
+      "[data-bw-time]",
+      valid && size > 0 ? formatDuration(downloadSeconds(size, mbps)) : "—",
+    );
+    setText(
+      "[data-bw-month]",
+      valid && utilisation >= 0 ? `${formatNumber(monthlyTraffic(mbps, utilisation))} TB` : "—",
+    );
+    setText("[data-bw-full]", valid ? `${formatNumber(monthlyTraffic(mbps, 1))} TB` : "—");
+  });
+
+  const filter = document.querySelector<HTMLInputElement>("[data-port-filter]");
+  filter?.addEventListener("input", () => {
+    const query = filter.value.trim().toLowerCase();
+    document.querySelectorAll<HTMLElement>("[data-port-row]").forEach((row) => {
+      row.hidden = Boolean(query) && !row.dataset.portRow!.includes(query);
+    });
+  });
+</script>

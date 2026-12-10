@@ -1,0 +1,195 @@
+---
+import { getTopic } from "../data/site";
+import { articleHref, readingMinutes, topicHref, type Article } from "../utils/articles";
+import { isoDate } from "../utils/format";
+
+interface Props {
+  article: Article;
+  /** Alternate the cover side on wide screens. */
+  flip?: boolean;
+  eager?: boolean;
+}
+
+const { article, flip = false, eager = false } = Astro.props;
+const { data } = article;
+const topic = getTopic(data.topic);
+const href = articleHref(article);
+const minutes = readingMinutes(article.body ?? "");
+---
+
+<article class:list={["post-card", { "is-flipped": flip }]} data-topic={data.topic}>
+  <a
+    class="post-card-cover"
+    href={href}
+    tabindex="-1"
+    aria-hidden="true"
+    style={`--hue:${topic.hue}`}
+  >
+    {
+      data.cover ? (
+        <img
+          src={data.cover.src}
+          alt=""
+          width="1600"
+          height="900"
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+        />
+      ) : (
+        <span class="post-card-placeholder">
+          <span>{topic.emoji}</span>
+        </span>
+      )
+    }
+  </a>
+  <div class="post-card-body">
+    <p class="post-card-meta">
+      <a class="topic-badge" href={topicHref(topic.slug)} style={`--hue:${topic.hue}`}>
+        <span aria-hidden="true">{topic.emoji}</span>
+        {topic.name}
+      </a>
+      <time datetime={data.pubDate.toISOString()}>{isoDate(data.pubDate)}</time>
+      <span>约 {minutes} 分钟</span>
+    </p>
+    <h3 class="post-card-title font-display">
+      <a class="card-link" href={href}>{data.title}</a>
+    </h3>
+    <p class="post-card-summary">{data.description}</p>
+    <p class="post-card-tags">
+      {data.tags.slice(0, 3).map((tag) => <span>#{tag}</span>)}
+    </p>
+  </div>
+</article>
+
+<style>
+  .post-card {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--paper-raised);
+    box-shadow: var(--card-shadow);
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 220ms ease;
+  }
+
+  .post-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  @media (min-width: 720px) {
+    .post-card {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      min-height: 13.5rem;
+    }
+
+    .post-card.is-flipped .post-card-cover {
+      order: 2;
+    }
+  }
+
+  .post-card-cover {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: hsl(var(--hue) 80% 70%);
+  }
+
+  @media (min-width: 720px) {
+    .post-card-cover {
+      aspect-ratio: auto;
+    }
+  }
+
+  .post-card-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .post-card:hover .post-card-cover img {
+    transform: scale(1.06);
+  }
+
+  .post-card-placeholder {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-height: 10rem;
+    place-items: center;
+    background:
+      radial-gradient(circle at 20% 20%, rgb(255 255 255 / 35%), transparent 40%),
+      linear-gradient(135deg, hsl(var(--hue) 85% 68%), hsl(calc(var(--hue) + 40) 85% 72%));
+    font-size: 3.5rem;
+  }
+
+  .post-card-body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1.25rem 1.4rem 1.35rem;
+  }
+
+  .post-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.85rem;
+    color: var(--faint);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post-card-meta .topic-badge {
+    position: relative;
+    z-index: 2;
+  }
+
+  .post-card-title {
+    color: var(--ink);
+    font-size: 1.35rem;
+    line-height: 1.4;
+  }
+
+  .card-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  /* The whole card is clickable through the title link's pseudo-element. */
+  .card-link::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+  }
+
+  .post-card:hover .card-link {
+    color: var(--accent);
+  }
+
+  .post-card-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .post-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-top: auto;
+    color: var(--accent);
+    font-size: 0.8125rem;
+  }
+</style>

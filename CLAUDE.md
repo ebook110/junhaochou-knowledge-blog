@@ -9,8 +9,8 @@ Claude Code 接手整个网站的开发和维护。用中文与站长沟通，�
 在 Claude 桌面版的 Code 中选择本地环境“我的个人网站”。在发送新会话的第一条任务前取消勾选“工作树”，未提交的改动只在原目录中。已有独立工作树的会话可用 `git worktree list --porcelain` 定位 `main` 的原目录，在那里核对资产、编辑和测试。
 
 1. 在用户指定的原工作目录执行 `git status --short --branch`。根目录 `.codex/PROJECT_MEMORY.md` 顶部是交接状态。`task_plan.md` 和 `notes.md` 保存实施过程，旧发布清单按其日期理解。
-2. 当前为 V4“研究笔记本”版（2026-12）：三项导航、单一 `topic` 分类、无 3D 人物。V3 的 3D 介绍保存在本地分支 `backup/v3-profile`，Blender 源文件留在被 Git 忽略的 `assets/avatar/`。
-3. 按任务选择入口。页面和交互见 `src/pages/`、`src/components/`、`src/scripts/`，内容与数据约束见 `src/content/`、`src/content.config.ts`，产品与视觉约定见 `PRODUCT.md`、`DESIGN.md`，发文字段见 `CONTENT_GUIDE.md`。首页“现在”与导航在 `src/data/site.ts`。
+2. 当前为 V5「比特小屋」匿名科技博客（2026-12）：五项导航（首页/归档/工具/友链/关于）、七个 `topic` 分类、原创插画与吉祥物、粒子特效、比特电台和本地小工具；研究与项目集合已移除。V4.1 快照在本地分支 `backup/v4.1-premium`，V3 的 3D 介绍在 `backup/v3-profile`，Blender 源文件留在被 Git 忽略的 `assets/avatar/`。
+3. 按任务选择入口。页面和交互见 `src/pages/`、`src/components/`、`src/scripts/`，内容与数据约束见 `src/content/`、`src/content.config.ts`，产品与视觉约定见 `PRODUCT.md`、`DESIGN.md`，发文字段见 `CONTENT_GUIDE.md`。站点信息、分类与导航在 `src/data/site.ts`，小工具在 `src/data/tools.ts`，友链在 `src/data/links.ts`。
 
 ## 本地运行和验收
 

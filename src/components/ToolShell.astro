@@ -1,0 +1,63 @@
+---
+/** Shared frame for one tool group page: banner, jump chips, the tools, disclaimer, siblings. */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { toolGroups, toolHref, type ToolGroupSlug } from "../data/tools";
+
+interface Props {
+  slug: ToolGroupSlug;
+}
+
+const { slug } = Astro.props;
+const group = toolGroups.find((item) => item.slug === slug)!;
+const siblings = toolGroups.filter((item) => item.slug !== slug);
+const disclaimer = "disclaimer" in group ? group.disclaimer : undefined;
+---
+
+<BaseLayout
+  title={group.name}
+  description={`${group.description}全部在浏览器本地计算，不上传任何数据。`}
+  pagefind={{ type: "tool" }}
+>
+  <div class="container page tool-page" style={`--hue:${group.hue}`} data-pagefind-body>
+    <header class="page-head tool-head">
+      <p class="eyebrow"><a href="/tools/">🛠️ 小工具箱</a></p>
+      <h1 class="page-title font-display">
+        <span aria-hidden="true">{group.emoji}</span>
+        {group.name}
+      </h1>
+      <p class="page-lead">{group.description}所有计算都在你的浏览器里完成，不联网、不保存输入。</p>
+      <nav class="chip-row tool-jump" aria-label="跳到工具">
+        {
+          group.items.map((item) => (
+            <a class="chip" href={`#${item.id}`}>
+              {item.name}
+            </a>
+          ))
+        }
+      </nav>
+      {
+        disclaimer && (
+          <p class="notice tool-disclaimer">
+            <strong>⚠️ 不构成投资建议</strong>
+            {disclaimer}
+          </p>
+        )
+      }
+    </header>
+
+    <slot />
+
+    <nav class="card tool-siblings" aria-label="其他工具" data-pagefind-ignore>
+      <p class="tool-siblings-title">还想试试</p>
+      <div class="chip-row">
+        {
+          siblings.map((item) => (
+            <a class="chip" href={toolHref(item.slug)}>
+              <span aria-hidden="true">{item.emoji}</span> {item.name}
+            </a>
+          ))
+        }
+      </div>
+    </nav>
+  </div>
+</BaseLayout>

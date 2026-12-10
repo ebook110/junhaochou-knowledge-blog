@@ -38,7 +38,7 @@ const enabled = repo && repoId && category && categoryId;
       lang: "zh-CN",
     });
     root.append(script);
-    document.addEventListener("junhao:theme", (event) => {
+    document.addEventListener("bitcabin:theme", (event) => {
       const dark = event.detail?.dark ?? document.documentElement.classList.contains("dark");
       document
         .querySelector("iframe.giscus-frame")

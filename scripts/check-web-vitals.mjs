@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 
 const baseUrl = process.argv[2] ?? "http://127.0.0.1:4321";
-const routes = ["/", "/articles/ansys-codex-workflow/"];
+const routes = ["/", "/articles/vps-secure-ubuntu/"];
 const failures = [];
 const browser = await chromium.launch({ channel: process.env.CI ? undefined : "chrome" });
 
@@ -26,22 +26,22 @@ try {
     });
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.addInitScript(() => {
-      window.__junhaoVitals = { cls: 0, inp: 0, lcp: 0 };
+      window.__bitVitals = { cls: 0, inp: 0, lcp: 0 };
       new PerformanceObserver((list) => {
         const entries = list.getEntries();
         const latest = entries.at(-1);
-        if (latest) window.__junhaoVitals.lcp = latest.startTime;
+        if (latest) window.__bitVitals.lcp = latest.startTime;
       }).observe({ type: "largest-contentful-paint", buffered: true });
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          if (!entry.hadRecentInput) window.__junhaoVitals.cls += entry.value;
+          if (!entry.hadRecentInput) window.__bitVitals.cls += entry.value;
         }
       }).observe({ type: "layout-shift", buffered: true });
       if (PerformanceObserver.supportedEntryTypes.includes("event")) {
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {
             if (entry.interactionId) {
-              window.__junhaoVitals.inp = Math.max(window.__junhaoVitals.inp, entry.duration);
+              window.__bitVitals.inp = Math.max(window.__bitVitals.inp, entry.duration);
             }
           }
         }).observe({ type: "event", buffered: true, durationThreshold: 16 });
@@ -52,7 +52,7 @@ try {
     await page.locator("#theme-toggle").click();
     await page.waitForTimeout(500);
     const metrics = await page.evaluate(() => ({
-      ...window.__junhaoVitals,
+      ...window.__bitVitals,
       transferredBytes: performance
         .getEntriesByType("resource")
         .reduce((total, entry) => total + (entry.transferSize ?? 0), 0),

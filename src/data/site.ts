@@ -1,57 +1,115 @@
+/* ------------------------------------------------------------------ */
+/* Site identity. The site is anonymous: no personal name, account or */
+/* contact address appears on public pages.                           */
+/* ------------------------------------------------------------------ */
+
 export interface SiteConfig {
   name: string;
+  englishName: string;
   title: string;
   description: string;
   url: string;
-  github: string;
-  email: string;
+  author: string;
   tagline: string;
 }
 
 export const site = {
-  name: "JunhaoChou",
-  title: "JunhaoChou",
-  description: "一个会写代码的材料研究者：难熔高熵合金、分子动力学、机器学习与工程系统的长期笔记。",
+  name: "比特小屋",
+  englishName: "Bit Cabin",
+  title: "比特小屋",
+  description:
+    "一个匿名的科技博客：VPS 与服务器、软件工具、开源项目、eSIM 与数码、加密货币与理财的实用教程和踩坑记录。",
   url: "https://junhaochou.com",
-  github: "https://github.com/ebook110",
-  email: "junhaozhou163@gmail.com",
-  tagline: "材料研究 · 计算方法 · 工程实践",
+  author: "小屋主人",
+  tagline: "在比特的世界里，搭一间自己的小屋",
 } as const satisfies SiteConfig;
+
+/** Phrases the homepage subtitle types out in turn. */
+export const heroPhrases = [
+  "折腾 VPS，搭一台属于自己的服务器",
+  "挖掘好用的软件与 GitHub 开源项目",
+  "eSIM、数码硬件与装机的踩坑记录",
+  "加密货币与理财：先算清风险，再谈收益",
+] as const;
+
+/** Sidebar announcement. Keep it short; it renders on every list page. */
+export const announcement =
+  "欢迎来到比特小屋！这里记录实用的技术教程和踩坑经验。理财与加密货币内容只做信息分享，不构成投资建议。";
 
 /* ------------------------------------------------------------------ */
 /* Topics: the single article taxonomy. Tags and series stay optional. */
 /* ------------------------------------------------------------------ */
 
-export const topicSlugs = ["computing", "engineering", "methods", "digital"] as const;
+export const topicSlugs = [
+  "software",
+  "opensource",
+  "server",
+  "gadgets",
+  "crypto",
+  "invest",
+  "life",
+] as const;
 
 export type TopicSlug = (typeof topicSlugs)[number];
 
 export interface TopicConfig {
   slug: TopicSlug;
   name: string;
+  emoji: string;
   description: string;
+  /** Hue (0–360) for the topic badge and the generated cover. */
+  hue: number;
 }
 
 export const topics = [
   {
-    slug: "computing",
-    name: "科研计算",
-    description: "模拟、仿真与数据分析的流程和判断。",
+    slug: "software",
+    name: "软件工具",
+    emoji: "🧰",
+    description: "手机与电脑上好用的软件、客户端配置和效率技巧。",
+    hue: 220,
   },
   {
-    slug: "engineering",
-    name: "工程运维",
-    description: "服务器、容器、部署与故障排查。",
+    slug: "opensource",
+    name: "开源项目",
+    emoji: "🐙",
+    description: "值得一试的 GitHub 开源项目：部署、玩法与避坑。",
+    hue: 265,
   },
   {
-    slug: "methods",
-    name: "方法与工具",
-    description: "知识管理、资源核验与可复现的工作习惯。",
+    slug: "server",
+    name: "VPS 与服务器",
+    emoji: "🖥️",
+    description: "VPS 选购、Linux、Docker、建站与运维排障。",
+    hue: 195,
   },
   {
-    slug: "digital",
-    name: "网络与数字生活",
-    description: "网络客户端与数字产品的原理、风险和合规边界。",
+    slug: "gadgets",
+    name: "eSIM 与数码",
+    emoji: "📱",
+    description: "eSIM、手机与电脑硬件、装机和数码产品体验。",
+    hue: 160,
+  },
+  {
+    slug: "crypto",
+    name: "加密货币",
+    emoji: "💱",
+    description: "交易所、钱包、U 卡与链上操作的流程和风险提示。",
+    hue: 38,
+  },
+  {
+    slug: "invest",
+    name: "投资理财",
+    emoji: "📈",
+    description: "开户、基金股票、记账与理财工具，只谈方法不荐股。",
+    hue: 350,
+  },
+  {
+    slug: "life",
+    name: "生活随笔",
+    emoji: "☕",
+    description: "技术之外的小事、好物和偶尔的碎碎念。",
+    hue: 25,
   },
 ] as const satisfies readonly TopicConfig[];
 
@@ -59,71 +117,32 @@ export function getTopic(slug: TopicSlug): TopicConfig {
   return topics.find((topic) => topic.slug === slug)!;
 }
 
-/** V2 article categories, kept only so old URLs can be redirected to their V4 topic. */
-export const legacyCategoryTopics = {
-  vps: "engineering",
-  sub2api: "engineering",
-  linux: "engineering",
-  ansys: "computing",
-  tools: "methods",
-  learning: "methods",
-  network: "digital",
-  cards: "digital",
-} as const satisfies Record<string, TopicSlug>;
+/** V2 category URLs (/categories/<name>/) and where they now redirect. */
+export const legacyCategoryRedirects = {
+  vps: "/articles/?topic=server",
+  sub2api: "/articles/?topic=server",
+  linux: "/articles/?topic=server",
+  ansys: "/articles/",
+  tools: "/articles/?topic=software",
+  learning: "/articles/?topic=software",
+  network: "/articles/?topic=software",
+  cards: "/articles/?topic=crypto",
+} as const satisfies Record<string, string>;
 
 /* ------------------------------------------------------------------ */
-/* Navigation and personal page data                                   */
+/* Navigation                                                          */
 /* ------------------------------------------------------------------ */
 
 export interface NavigationItem {
   href: string;
   label: string;
+  emoji: string;
 }
 
 export const navigation = [
-  { href: "/articles/", label: "文章" },
-  { href: "/research/", label: "研究" },
-  { href: "/about/", label: "关于" },
+  { href: "/", label: "首页", emoji: "🏠" },
+  { href: "/articles/", label: "归档", emoji: "📚" },
+  { href: "/tools/", label: "工具", emoji: "🛠️" },
+  { href: "/links/", label: "友链", emoji: "🔗" },
+  { href: "/about/", label: "关于", emoji: "🐾" },
 ] as const satisfies readonly NavigationItem[];
-
-export interface NowItem {
-  label: string;
-  text: string;
-  href: string;
-}
-
-/** Homepage “现在” section. Update `nowUpdated` whenever the list changes. */
-export const nowUpdated = "2026-12";
-
-export const now = [
-  {
-    label: "研究",
-    text: "在 VNbTaTiZr 难熔高熵合金上做 LAMMPS 拉伸模拟，关注位错与孪晶如何对应宏观力学响应。",
-    href: "/research/vnbtatizr-molecular-dynamics/",
-  },
-  {
-    label: "数据",
-    text: "用机器学习预测极限抗拉强度，再用 RFECV 与 SHAP 检查特征作用是否符合材料机理。",
-    href: "/research/uts-machine-learning-interpretation/",
-  },
-  {
-    label: "工程",
-    text: "维护这个网站：静态生成、本地搜索、Git 发文与可回滚部署。",
-    href: "/projects/knowledge-blog/",
-  },
-] as const satisfies readonly NowItem[];
-
-export interface ToolLink {
-  name: string;
-  description: string;
-  href: string;
-}
-
-export const tools = [
-  { name: "LAMMPS", description: "分子动力学模拟", href: "https://www.lammps.org/" },
-  { name: "OVITO", description: "原子结构可视化与分析", href: "https://www.ovito.org/" },
-  { name: "ANSYS", description: "工程仿真与参数化分析", href: "https://www.ansys.com/" },
-  { name: "Docker", description: "可复现的容器化部署", href: "https://docs.docker.com/" },
-  { name: "Cloudflare", description: "DNS、HTTPS 与访问控制", href: "https://www.cloudflare.com/" },
-  { name: "Astro", description: "本站使用的静态站点框架", href: "https://astro.build/" },
-] as const satisfies readonly ToolLink[];

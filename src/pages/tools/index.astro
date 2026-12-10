@@ -1,0 +1,145 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { toolGroups, toolHref } from "../../data/tools";
+
+const count = toolGroups.reduce((sum, group) => sum + group.items.length, 0);
+const description = `比特小屋的 ${count} 个在线小工具：开发者工具、VPS 与网络、理财与加密货币计算器，全部在浏览器本地运行。`;
+---
+
+<BaseLayout title="小工具箱" description={description}>
+  <div class="container page tools-index">
+    <header class="page-head">
+      <p class="eyebrow">🛠️ TOOLBOX</p>
+      <h1 class="page-title font-display">小工具箱</h1>
+      <p class="page-lead">
+        {count} 个顺手的小工具。所有计算都在你的浏览器里完成，不联网、不上传、不保存输入。理财与加密货币计算器只做数学推演，不构成投资建议。
+      </p>
+    </header>
+
+    <div class="tool-groups">
+      {
+        toolGroups.map((group) => (
+          <section
+            class="card tool-group"
+            style={`--hue:${group.hue}`}
+            aria-labelledby={`group-${group.slug}`}
+          >
+            <a class="tool-group-head" href={toolHref(group.slug)}>
+              <span class="tool-group-emoji" aria-hidden="true">
+                {group.emoji}
+              </span>
+              <span>
+                <h2 class="font-display" id={`group-${group.slug}`}>
+                  {group.name}
+                </h2>
+                <span class="tool-group-desc">{group.description}</span>
+              </span>
+            </a>
+            <ul class="tool-items">
+              {group.items.map((item) => (
+                <li>
+                  <a href={toolHref(group.slug, item.id)}>
+                    <strong>{item.name}</strong>
+                    <span>{item.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .tools-index {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .tool-groups {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .tool-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .tool-group-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .tool-group-emoji {
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: none;
+    place-items: center;
+    border-radius: 16px;
+    background: hsl(var(--hue) 90% 62% / 16%);
+    font-size: 1.8rem;
+    transition: transform 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .tool-group-head:hover .tool-group-emoji {
+    transform: rotate(-10deg) scale(1.08);
+  }
+
+  .tool-group h2 {
+    font-size: 1.4rem;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .tool-group-head:hover h2 {
+    color: var(--accent);
+  }
+
+  .tool-group-desc {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .tool-items {
+    display: grid;
+    gap: 0.5rem;
+    margin: 1.1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tool-items a {
+    display: grid;
+    gap: 0.1rem;
+    border-radius: var(--radius-sm);
+    background: var(--paper-sunk);
+    padding: 0.65rem 0.85rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      background-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .tool-items a:hover {
+    background: hsl(var(--hue) 90% 62% / 14%);
+    transform: translateX(4px);
+  }
+
+  .tool-items strong {
+    font-size: 0.9375rem;
+  }
+
+  .tool-items span {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+</style>

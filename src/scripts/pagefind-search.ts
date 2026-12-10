@@ -27,9 +27,7 @@ const PAGEFIND_PATH = "/pagefind/pagefind.js";
 const TYPE_LABELS: Record<string, string> = {
   article: "文章",
   articles: "文章",
-  research: "研究",
-  project: "项目",
-  projects: "项目",
+  tool: "工具",
 };
 
 let pagefindPromise: Promise<PagefindApi> | undefined;

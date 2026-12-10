@@ -24,7 +24,7 @@ const items = bySeries(await getPublishedArticles(), name).map((article, index) 
   <div class="container page">
     <header class="page-head">
       <p class="eyebrow"><a href="/series/">系列</a></p>
-      <h1 class="page-title">{name}</h1>
+      <h1 class="page-title font-display">{name}</h1>
       <p class="page-lead">共 {items.length} 篇，建议按顺序阅读。</p>
     </header>
     <div class="listing">

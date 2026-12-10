@@ -6,19 +6,29 @@ import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import codeMeta from "./src/remark/code-meta.mjs";
-import { legacyCategoryTopics } from "./src/data/site.ts";
+import { legacyCategoryRedirects } from "./src/data/site.ts";
 
-// V4 merged several V2 sections. Keep every old public URL working.
+// V5 (比特小屋) removed the research and project sections and the ANSYS article; V4 had already
+// merged several V2 sections. Keep every old public URL working.
 // nginx/default.conf mirrors these as HTTP 301s; the generated meta-refresh pages are the fallback.
+const retiredPages = [
+  "/research",
+  "/research/vnbtatizr-molecular-dynamics",
+  "/research/uts-machine-learning-interpretation",
+  "/projects",
+  "/projects/knowledge-blog",
+  "/projects/uts-machine-learning",
+  "/projects/vnbtatizr-md",
+];
 const redirects = {
-  "/projects": "/research/#projects",
+  ...Object.fromEntries(retiredPages.map((path) => [path, "/"])),
+  "/articles/ansys-codex-workflow": "/articles/",
   "/categories": "/articles/",
-  "/tools": "/about/#tools",
-  "/friends": "/about/#friends",
+  "/friends": "/links/",
   ...Object.fromEntries(
-    Object.entries(legacyCategoryTopics).map(([category, topic]) => [
+    Object.entries(legacyCategoryRedirects).map(([category, target]) => [
       `/categories/${category}`,
-      `/articles/?topic=${topic}`,
+      target,
     ]),
   ),
 };

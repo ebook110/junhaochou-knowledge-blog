@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { legacyCategoryTopics, topicSlugs } from "../src/data/site.ts";
+import { legacyCategoryRedirects, topicSlugs } from "../src/data/site.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -223,11 +223,12 @@ function validateTaxonomy(articles) {
     }
     if ("category" in article.data) fail(article.file, "category was replaced by topic in V4");
   }
-  for (const [category, topic] of Object.entries(legacyCategoryTopics)) {
-    if (!topicSet.has(topic)) {
+  for (const [category, target] of Object.entries(legacyCategoryRedirects)) {
+    const topic = new URL(target, "https://example.invalid").searchParams.get("topic");
+    if (topic !== null && !topicSet.has(topic)) {
       fail(
         join(root, "src", "data", "site.ts"),
-        `legacy category ${category} maps to unknown topic`,
+        `legacy category ${category} redirects to unknown topic ${topic}`,
       );
     }
   }
@@ -238,42 +239,6 @@ async function validateCmsContract() {
   const cms = await readFile(file, "utf8");
   const expectedFields = {
     articles: ["title", "description", "slug", "pubDate", "topic", "tags", "body"],
-    research: [
-      "title",
-      "summary",
-      "slug",
-      "status",
-      "questions",
-      "methods",
-      "tools",
-      "tags",
-      "relatedProjects",
-      "relatedArticles",
-      "links",
-      "disclosure",
-      "order",
-      "draft",
-      "body",
-    ],
-    projects: [
-      "title",
-      "summary",
-      "slug",
-      "status",
-      "role",
-      "methods",
-      "tools",
-      "tags",
-      "relatedResearch",
-      "relatedArticles",
-      "repository",
-      "demo",
-      "links",
-      "disclosure",
-      "order",
-      "draft",
-      "body",
-    ],
   };
   for (const [name, fields] of Object.entries(expectedFields)) {
     const start = cms.search(new RegExp(`^  - name:\\s*${name}\\s*$`, "mu"));
@@ -296,28 +261,16 @@ async function validateCmsContract() {
   }
 }
 
-const [articles, research, projects] = await Promise.all([
-  loadCollection("articles"),
-  loadCollection("research"),
-  loadCollection("projects"),
-]);
+const articles = await loadCollection("articles");
 const articleSlugs = validateSlugs(articles);
-const researchSlugs = validateSlugs(research);
-const projectSlugs = validateSlugs(projects);
 
 validateTaxonomy(articles);
 validateRelations(articles, "related", articleSlugs);
-validateRelations(research, "relatedProjects", projectSlugs);
-validateRelations(research, "relatedArticles", articleSlugs);
-validateRelations(projects, "relatedResearch", researchSlugs);
-validateRelations(projects, "relatedArticles", articleSlugs);
 validateOrders(
   articles.filter((article) => article.data.series || article.data.seriesOrder !== undefined),
   "seriesOrder",
   "series",
 );
-validateOrders(research, "order");
-validateOrders(projects, "order");
 await Promise.all([validateArticleCovers(articles), validateCmsContract()]);
 
 if (failures.length > 0) {
@@ -327,6 +280,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(
-  `Content contract passed: ${articles.length} articles, ${research.length} research directions, ${projects.length} projects.`,
-);
+console.log(`Content contract passed: ${articles.length} articles in ${topicSlugs.length} topics.`);

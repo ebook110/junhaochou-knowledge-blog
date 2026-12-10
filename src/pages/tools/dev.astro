@@ -1,0 +1,270 @@
+---
+import ToolShell from "../../components/ToolShell.astro";
+
+const sampleJson = JSON.stringify({ name: "比特小屋", tags: ["vps", "esim"], ok: true });
+---
+
+<ToolShell slug="dev">
+  <section class="card tool-card" id="json" aria-labelledby="json-title">
+    <h2 class="section-title font-display" id="json-title">
+      <span class="emoji" aria-hidden="true">🧾</span> JSON 格式化
+    </h2>
+    <p class="tool-lead">粘贴 JSON，格式化或压缩，同时检查语法错误。</p>
+    <div class="tool-form">
+      <label class="field">
+        输入
+        <textarea data-json-input spellcheck="false">{sampleJson}</textarea>
+      </label>
+      <div class="tool-actions">
+        <button type="button" class="button" data-json-indent="2">格式化（2 空格）</button>
+        <button type="button" class="button button-quiet" data-json-indent="4">4 空格</button>
+        <button type="button" class="button button-quiet" data-json-indent="min">压缩</button>
+        <button type="button" class="button button-quiet" data-copy="[data-json-output]"
+          >复制结果</button
+        >
+      </div>
+    </div>
+    <p class="tool-error" data-json-error role="status" aria-live="polite"></p>
+    <pre class="tool-output" data-json-output></pre>
+  </section>
+
+  <section class="card tool-card" id="base64" aria-labelledby="base64-title">
+    <h2 class="section-title font-display" id="base64-title">
+      <span class="emoji" aria-hidden="true">🔤</span> Base64 编解码
+    </h2>
+    <p class="tool-lead">按 UTF-8 处理，中文与 Emoji 都不会乱码；支持 URL 安全格式。</p>
+    <div class="tool-form">
+      <label class="field">
+        输入
+        <textarea data-b64-input spellcheck="false">你好，比特小屋！</textarea>
+      </label>
+      <label class="check"><input type="checkbox" data-b64-url /> URL 安全（- _ 无填充）</label>
+      <div class="tool-actions">
+        <button type="button" class="button" data-b64="encode">编码</button>
+        <button type="button" class="button button-quiet" data-b64="decode">解码</button>
+        <button type="button" class="button button-quiet" data-copy="[data-b64-output]"
+          >复制结果</button
+        >
+      </div>
+    </div>
+    <p class="tool-error" data-b64-error role="status" aria-live="polite"></p>
+    <pre class="tool-output" data-b64-output></pre>
+  </section>
+
+  <section class="card tool-card" id="timestamp" aria-labelledby="timestamp-title">
+    <h2 class="section-title font-display" id="timestamp-title">
+      <span class="emoji" aria-hidden="true">⏰</span> 时间戳转换
+    </h2>
+    <p class="tool-lead">
+      当前 Unix 时间戳：<strong data-now-seconds>—</strong> 秒。小于 10¹¹ 的数字按秒处理，否则按毫秒。
+    </p>
+    <div class="tool-form cols-2">
+      <label class="field">
+        时间戳 → 日期
+        <input type="text" inputmode="numeric" data-ts-input placeholder="例如 1765324800" />
+      </label>
+      <label class="field">
+        日期 → 时间戳（本地时区）
+        <input type="datetime-local" step="1" data-date-input />
+      </label>
+    </div>
+    <dl class="result-grid">
+      <div class="result-tile"><dt>本地时间</dt><dd data-ts-local>—</dd></div>
+      <div class="result-tile"><dt>UTC（ISO 8601）</dt><dd data-ts-iso>—</dd></div>
+      <div class="result-tile"><dt>秒</dt><dd data-ts-seconds>—</dd></div>
+      <div class="result-tile"><dt>毫秒</dt><dd data-ts-millis>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card tool-card" id="uuid" aria-labelledby="uuid-title">
+    <h2 class="section-title font-display" id="uuid-title">
+      <span class="emoji" aria-hidden="true">🆔</span> UUID 生成
+    </h2>
+    <p class="tool-lead">使用浏览器的 crypto.randomUUID() 生成 v4 UUID。</p>
+    <div class="tool-form cols-3">
+      <label class="field">
+        数量
+        <input type="number" min="1" max="50" value="5" data-uuid-count />
+      </label>
+      <label class="check"><input type="checkbox" data-uuid-upper /> 大写</label>
+      <label class="check"><input type="checkbox" data-uuid-plain /> 去掉连字符</label>
+    </div>
+    <div class="tool-actions">
+      <button type="button" class="button" data-uuid-generate>生成</button>
+      <button type="button" class="button button-quiet" data-copy="[data-uuid-output]"
+        >复制全部</button
+      >
+    </div>
+    <pre class="tool-output" data-uuid-output></pre>
+  </section>
+
+  <section class="card tool-card" id="password" aria-labelledby="password-title">
+    <h2 class="section-title font-display" id="password-title">
+      <span class="emoji" aria-hidden="true">🔐</span> 随机密码
+    </h2>
+    <p class="tool-lead">
+      基于 crypto.getRandomValues 的无偏随机，生成后只显示在本页，不会被记录。
+    </p>
+    <div class="tool-form">
+      <label class="field">
+        长度：<span data-pw-length-label>20</span>
+        <input type="range" min="8" max="64" value="20" data-pw-length />
+      </label>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" data-pw-set="upper" checked /> 大写 A-Z</label>
+        <label class="check"><input type="checkbox" data-pw-set="lower" checked /> 小写 a-z</label>
+        <label class="check"><input type="checkbox" data-pw-set="digits" checked /> 数字 0-9</label>
+        <label class="check"><input type="checkbox" data-pw-set="symbols" checked /> 符号 !@#</label
+        >
+        <label class="check"
+          ><input type="checkbox" data-pw-ambiguous checked /> 排除易混字符 0O1lI</label
+        >
+      </div>
+      <div class="tool-actions">
+        <button type="button" class="button" data-pw-generate>重新生成</button>
+        <button type="button" class="button button-quiet" data-copy="[data-pw-output]"
+          >复制密码</button
+        >
+      </div>
+    </div>
+    <p class="tool-error" data-pw-error role="status" aria-live="polite"></p>
+    <pre class="tool-output" data-pw-output></pre>
+    <p class="tool-lead">估算熵：<strong data-pw-bits>—</strong> bit（≥ 80 bit 通常足够强）</p>
+  </section>
+</ToolShell>
+
+<script>
+  import {
+    decodeBase64,
+    encodeBase64,
+    formatJson,
+    generatePassword,
+    timestampToDate,
+  } from "../../scripts/tools/math";
+  import { bindCopyButtons } from "../../scripts/tools/ui";
+
+  const $ = <T extends Element = HTMLElement>(selector: string) =>
+    document.querySelector<T>(selector)!;
+
+  bindCopyButtons();
+
+  /* JSON */
+  const runJson = (indent: number | "min") => {
+    const error = $("[data-json-error]");
+    try {
+      $("[data-json-output]").textContent = formatJson(
+        $<HTMLTextAreaElement>("[data-json-input]").value,
+        indent,
+      );
+      error.textContent = "✅ JSON 语法正确";
+    } catch (cause) {
+      $("[data-json-output]").textContent = "";
+      error.textContent = `❌ ${(cause as Error).message}`;
+    }
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-json-indent]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const value = button.dataset.jsonIndent!;
+      runJson(value === "min" ? "min" : Number(value));
+    }),
+  );
+  runJson(2);
+
+  /* Base64 */
+  const runBase64 = (mode: string) => {
+    const error = $("[data-b64-error]");
+    const input = $<HTMLTextAreaElement>("[data-b64-input]").value;
+    try {
+      $("[data-b64-output]").textContent =
+        mode === "encode"
+          ? encodeBase64(input, $<HTMLInputElement>("[data-b64-url]").checked)
+          : decodeBase64(input);
+      error.textContent = "";
+    } catch {
+      $("[data-b64-output]").textContent = "";
+      error.textContent = "❌ 不是有效的 Base64，或解码结果不是 UTF-8 文本。";
+    }
+  };
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-b64]")
+    .forEach((button) => button.addEventListener("click", () => runBase64(button.dataset.b64!)));
+  runBase64("encode");
+
+  /* Timestamp */
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const showDate = (date: Date) => {
+    const valid = !Number.isNaN(date.valueOf());
+    $("[data-ts-local]").textContent = valid
+      ? date.toLocaleString("zh-CN", { hour12: false })
+      : "无效日期";
+    $("[data-ts-iso]").textContent = valid ? date.toISOString() : "—";
+    $("[data-ts-seconds]").textContent = valid ? String(Math.floor(date.valueOf() / 1000)) : "—";
+    $("[data-ts-millis]").textContent = valid ? String(date.valueOf()) : "—";
+  };
+  const tsInput = $<HTMLInputElement>("[data-ts-input]");
+  const dateInput = $<HTMLInputElement>("[data-date-input]");
+  tsInput.addEventListener("input", () => {
+    const value = Number(tsInput.value.trim());
+    if (tsInput.value.trim() && Number.isFinite(value)) showDate(timestampToDate(value).date);
+  });
+  dateInput.addEventListener("input", () => {
+    if (dateInput.value) showDate(new Date(dateInput.value));
+  });
+  const now = new Date();
+  tsInput.value = String(Math.floor(now.valueOf() / 1000));
+  dateInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  showDate(now);
+  const tick = () => ($("[data-now-seconds]").textContent = String(Math.floor(Date.now() / 1000)));
+  tick();
+  window.setInterval(tick, 1000);
+
+  /* UUID */
+  const runUuid = () => {
+    const count = Math.min(
+      50,
+      Math.max(1, Number($<HTMLInputElement>("[data-uuid-count]").value) || 1),
+    );
+    const upper = $<HTMLInputElement>("[data-uuid-upper]").checked;
+    const plain = $<HTMLInputElement>("[data-uuid-plain]").checked;
+    $("[data-uuid-output]").textContent = Array.from({ length: count }, () => {
+      let id: string = crypto.randomUUID();
+      if (plain) id = id.replaceAll("-", "");
+      return upper ? id.toUpperCase() : id;
+    }).join("\n");
+  };
+  $("[data-uuid-generate]").addEventListener("click", runUuid);
+  runUuid();
+
+  /* Password */
+  const lengthInput = $<HTMLInputElement>("[data-pw-length]");
+  const runPassword = () => {
+    $("[data-pw-length-label]").textContent = lengthInput.value;
+    const sets = Object.fromEntries(
+      [...document.querySelectorAll<HTMLInputElement>("[data-pw-set]")].map((input) => [
+        input.dataset.pwSet!,
+        input.checked,
+      ]),
+    );
+    try {
+      const { password, bits } = generatePassword({
+        length: Number(lengthInput.value),
+        upper: Boolean(sets.upper),
+        lower: Boolean(sets.lower),
+        digits: Boolean(sets.digits),
+        symbols: Boolean(sets.symbols),
+        avoidAmbiguous: $<HTMLInputElement>("[data-pw-ambiguous]").checked,
+      });
+      $("[data-pw-output]").textContent = password;
+      $("[data-pw-bits]").textContent = String(Math.round(bits));
+      $("[data-pw-error]").textContent = "";
+    } catch (cause) {
+      $("[data-pw-error]").textContent = `❌ ${(cause as Error).message}`;
+    }
+  };
+  lengthInput.addEventListener("input", runPassword);
+  document
+    .querySelectorAll<HTMLInputElement>("[data-pw-set], [data-pw-ambiguous]")
+    .forEach((input) => input.addEventListener("change", runPassword));
+  $("[data-pw-generate]").addEventListener("click", runPassword);
+  runPassword();
+</script>

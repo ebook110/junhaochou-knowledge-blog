@@ -2,53 +2,50 @@ import { expect, test, type Page } from "@playwright/test";
 
 const canonicalOrigin = "https://junhaochou.com";
 const canonicalNavigation = [
-  { label: "文章", href: "/articles/" },
-  { label: "研究", href: "/research/" },
+  { label: "首页", href: "/" },
+  { label: "归档", href: "/articles/" },
+  { label: "工具", href: "/tools/" },
+  { label: "友链", href: "/links/" },
   { label: "关于", href: "/about/" },
 ] as const;
 
 const publicRoutes: ReadonlyArray<{ path: string; heading: string | RegExp }> = [
-  { path: "/", heading: /我是 JunhaoChou，\s*一个会写代码的材料研究者。/ },
-  { path: "/research/", heading: "研究与项目" },
-  {
-    path: "/research/vnbtatizr-molecular-dynamics/",
-    heading: "VNbTaTiZr 难熔高熵合金的分子动力学研究",
-  },
-  {
-    path: "/research/uts-machine-learning-interpretation/",
-    heading: "面向极限抗拉强度的机器学习预测与解释",
-  },
-  { path: "/projects/vnbtatizr-md/", heading: "VNbTaTiZr 拉伸分子动力学工作流" },
-  {
-    path: "/projects/uts-machine-learning/",
-    heading: "VNbTaTiZr 极限抗拉强度机器学习项目",
-  },
-  { path: "/projects/knowledge-blog/", heading: "JunhaoChou 工程知识库" },
-  { path: "/articles/", heading: "文章" },
+  { path: "/", heading: "比特小屋" },
+  { path: "/articles/", heading: "文章归档" },
   { path: "/tags/", heading: "标签" },
   { path: "/tags/Docker/", heading: "Docker" },
   { path: "/series/", heading: "系列" },
   { path: "/series/VPS%20%E5%BB%BA%E7%AB%99%E5%9F%BA%E7%A1%80/", heading: "VPS 建站基础" },
   { path: "/search/", heading: "搜索" },
-  { path: "/about/", heading: "关于 JunhaoChou" },
+  { path: "/tools/", heading: "小工具箱" },
+  { path: "/tools/dev/", heading: /开发者工具/ },
+  { path: "/tools/network/", heading: /VPS 与网络/ },
+  { path: "/tools/finance/", heading: /理财计算器/ },
+  { path: "/tools/crypto/", heading: /加密货币计算器/ },
+  { path: "/links/", heading: "友情链接" },
+  { path: "/about/", heading: "关于比特小屋" },
   { path: "/healthz", heading: "ok" },
   { path: "/articles/vps-secure-ubuntu/", heading: /Ubuntu/ },
-  { path: "/articles/ansys-codex-workflow/", heading: /ANSYS/ },
 ];
 
-async function expectNavigationContract(page: Page, selector: string) {
-  const links = page.locator(`${selector} a`);
+async function expectNavigationContract(page: Page, activeIndex: number) {
+  const links = page.locator(".site-nav a");
   await expect(links).toHaveCount(canonicalNavigation.length);
 
-  const labels = (await links.allTextContents()).map((label) => label.trim());
+  const labels = (await links.allTextContents()).map((label) =>
+    label.replace(/\s+/gu, "").replace(/^\P{L}+/u, ""),
+  );
   const hrefs = await links.evaluateAll((elements) =>
     elements.map((element) => element.getAttribute("href")),
   );
 
   expect(labels).toEqual(canonicalNavigation.map((item) => item.label));
   expect(hrefs).toEqual(canonicalNavigation.map((item) => item.href));
-  await expect(links.nth(1)).toHaveAttribute("aria-current", "page");
-  await expect(links.nth(0)).not.toHaveAttribute("aria-current", "page");
+  for (let index = 0; index < canonicalNavigation.length; index += 1) {
+    if (index === activeIndex)
+      await expect(links.nth(index)).toHaveAttribute("aria-current", "page");
+    else await expect(links.nth(index)).not.toHaveAttribute("aria-current", "page");
+  }
 }
 
 async function inspectHorizontalOverflow(page: Page) {
@@ -57,6 +54,13 @@ async function inspectHorizontalOverflow(page: Page) {
     const viewportWidth = document.documentElement.clientWidth;
     const offenders = Array.from(document.querySelectorAll<HTMLElement>("body *"))
       .filter((element) => {
+        if (element.closest(".hero-scene, .site-nav, .particle-canvas")) return false;
+        // Content inside a horizontal scroll container (code blocks, tables) is not page overflow.
+        for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+          if (/auto|scroll|hidden|clip/u.test(window.getComputedStyle(parent).overflowX)) {
+            if (parent !== document.body && parent !== document.documentElement) return false;
+          }
+        }
         const style = window.getComputedStyle(element);
         if (style.display === "none" || style.visibility === "hidden") return false;
         const rect = element.getBoundingClientRect();
@@ -66,7 +70,7 @@ async function inspectHorizontalOverflow(page: Page) {
       .map((element) => ({
         tag: element.tagName.toLowerCase(),
         id: element.id,
-        className: element.className,
+        className: String(element.className),
         rect: element.getBoundingClientRect().toJSON(),
       }));
 
@@ -86,21 +90,38 @@ test("renders the public route inventory with its canonical heading", async ({
     const response = await page.goto(route.path);
     expect(response?.ok(), `${route.path} should return a successful response`).toBeTruthy();
     await expect(page.locator("h1").first()).toHaveText(route.heading);
-    await expect(page).toHaveTitle(/JunhaoChou|健康检查/);
+    await expect(page).toHaveTitle(/比特小屋|健康检查/);
   }
 });
 
-test("exposes the three-item navigation and marks merged sections active", async ({ page }) => {
-  await page.goto("/research/vnbtatizr-molecular-dynamics/");
-  await expect(page.locator(".site-nav")).toBeVisible();
-  await expectNavigationContract(page, ".site-nav");
+test("keeps public pages anonymous", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Build output is viewport-independent.");
+  for (const path of ["/", "/about/", "/links/", "/articles/vps-secure-ubuntu/"]) {
+    await page.goto(path);
+    const html = await page.content();
+    expect(html, `${path} must not name the owner`).not.toMatch(
+      /JunhaoChou|ebook110|junhaozhou163/u,
+    );
+    await expect(page.locator("a[href^='mailto:'], a[href*='github.com/ebook110']")).toHaveCount(0);
+    await expect(page.locator(".giscus, [data-giscus-root]")).toHaveCount(0);
+  }
+});
 
-  // Projects were merged into the research section, so they light up “研究”.
-  await page.goto("/projects/knowledge-blog/");
-  await expect(page.locator(".site-nav a[href='/research/']")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+test("exposes the five-item navigation and marks the archive section active", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/tags/Docker/");
+  if (testInfo.project.name === "mobile") {
+    const toggle = page.locator("[data-menu-toggle]");
+    await expect(page.locator(".site-nav")).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  }
+  await expect(page.locator(".site-nav")).toBeVisible();
+  await expectNavigationContract(page, 1);
+
+  await page.goto("/tools/crypto/");
+  await expect(page.locator(".site-nav a[href='/tools/']")).toHaveAttribute("aria-current", "page");
 });
 
 test("places the sticky table of contents beside the reading column", async ({
@@ -108,7 +129,7 @@ test("places the sticky table of contents beside the reading column", async ({
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "This is the wide-screen article contract.");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/articles/ansys-codex-workflow/");
+  await page.goto("/articles/vps-secure-ubuntu/");
 
   const article = page.locator(".article-main");
   const toc = page.locator(".article-toc");
@@ -132,7 +153,7 @@ test("opens the collapsible article TOC on mobile without JavaScript dialogs", a
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "The desktop TOC is covered by the column test.");
-  await page.goto("/articles/ansys-codex-workflow/");
+  await page.goto("/articles/vps-secure-ubuntu/");
 
   const details = page.locator(".toc-inline");
   const links = page
@@ -146,22 +167,19 @@ test("opens the collapsible article TOC on mobile without JavaScript dialogs", a
   expect(await links.count()).toBeGreaterThan(0);
 });
 
-test("builds series navigation and cross-collection backlinks", async ({ page }, testInfo) => {
+test("builds series navigation and article backlinks", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Build-time relations are viewport-independent.");
-  await page.goto("/articles/ansys-codex-workflow/");
+  await page.goto("/articles/docker-sub2api/");
 
   await expect(page.locator(".article-pager a")).not.toHaveCount(0);
-  await expect(page.locator("#series").getByRole("heading")).toContainText("仿真工作流");
+  await expect(page.locator("#series").getByRole("heading")).toContainText("VPS 建站基础");
   await expect(page.locator("#series [aria-current='page']")).toHaveText(
-    "使用 Codex 辅助整理 ANSYS 仿真流程",
+    "使用 Docker 部署 Sub2API：配置、日志与回滚",
   );
   const relations = page.locator(".article-relations");
-  await expect(relations.getByRole("heading", { name: "相关内容" })).toBeVisible();
-  await expect(relations.locator("a[href='/articles/knowledge-base-method/']")).toBeVisible();
-  await expect(
-    relations.locator("a[href='/research/vnbtatizr-molecular-dynamics/']"),
-  ).toBeVisible();
-  await expect(relations.locator("a[href='/projects/vnbtatizr-md/']")).toBeVisible();
+  await expect(relations.getByRole("heading", { name: "相关文章" })).toBeVisible();
+  await expect(relations.locator("a[href='/articles/vps-secure-ubuntu/']")).toBeVisible();
+  await expect(relations.locator("a[href='/articles/linux-service-checklist/']")).toBeVisible();
 });
 
 test("honours toc:false even when the article contains section headings", async ({ page }) => {
@@ -179,12 +197,15 @@ test("keeps representative public pages within a 390px viewport", async ({ page 
 
   for (const path of [
     "/",
-    "/research/",
-    "/research/vnbtatizr-molecular-dynamics/",
-    "/projects/knowledge-blog/",
     "/articles/",
     "/about/",
-    "/articles/ansys-codex-workflow/",
+    "/links/",
+    "/tools/",
+    "/tools/dev/",
+    "/tools/network/",
+    "/tools/finance/",
+    "/tools/crypto/",
+    "/articles/vps-secure-ubuntu/",
     "/articles/u-card-risk-basics/",
     "/search/",
   ]) {
@@ -197,6 +218,7 @@ test("keeps representative public pages within a 390px viewport", async ({ page 
       audit.documentWidth,
       `${path} overflows at 390px: ${JSON.stringify(audit.offenders)}`,
     ).toBeLessThanOrEqual(audit.viewportWidth + 1);
+    expect(audit.offenders, `${path} has elements outside 390px`).toEqual([]);
     expect(audit.viewportWidth).toBe(390);
   }
 });
@@ -222,7 +244,7 @@ test("deduplicates Ubuntu search results and prioritizes the canonical detail pa
   expect(new Set(hrefs).size).toBe(hrefs.length);
   expect(hrefs.filter((href) => href === "/articles/vps-secure-ubuntu/")).toHaveLength(1);
   for (const href of hrefs) {
-    expect(href).toMatch(/^\/(articles|research|projects)\/[^/]+\/$/);
+    expect(href).toMatch(/^\/(articles|tools)\/[^/]+\/$/);
   }
 });
 
@@ -256,7 +278,7 @@ test("persists a keyboard-selected theme across reloads", async ({ page }, testI
   test.skip(testInfo.project.name !== "desktop", "This is the hardware-keyboard interaction.");
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await page.evaluate(() => localStorage.removeItem("junhao-theme"));
+  await page.evaluate(() => localStorage.removeItem("bitcabin-theme"));
   await page.reload();
 
   const html = page.locator("html");
@@ -266,7 +288,7 @@ test("persists a keyboard-selected theme across reloads", async ({ page }, testI
   await toggle.press("Space");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  expect(await page.evaluate(() => localStorage.getItem("junhao-theme"))).toBe("dark");
+  expect(await page.evaluate(() => localStorage.getItem("bitcabin-theme"))).toBe("dark");
 
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");
@@ -274,7 +296,107 @@ test("persists a keyboard-selected theme across reloads", async ({ page }, testI
   await toggle.press("Enter");
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  expect(await page.evaluate(() => localStorage.getItem("junhao-theme"))).toBe("light");
+  expect(await page.evaluate(() => localStorage.getItem("bitcabin-theme"))).toBe("light");
+});
+
+test("lets visitors switch off the decorative effects and remembers it", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "One browser is sufficient for this switch.");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.removeItem("bitcabin-effects"));
+  await page.reload();
+
+  const html = page.locator("html");
+  const toggle = page.locator("[data-effects-toggle]");
+  await expect(html).toHaveAttribute("data-effects", "on");
+  await expect(html).toHaveClass(/cute-cursor/);
+  await expect(page.locator(".particle-canvas")).toBeVisible();
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-effects", "off");
+  await expect(page.locator(".particle-canvas")).toBeHidden();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-effects", "off");
+  await expect(html).not.toHaveClass(/cute-cursor/);
+});
+
+test("defaults effects off for visitors who prefer reduced motion", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "One browser is sufficient for this default.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.removeItem("bitcabin-effects"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-effects", "off");
+});
+
+test("never autoplays the 8-bit radio and loads its engine only on play", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "One browser is sufficient for this audit.");
+  const scripts: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "script") scripts.push(request.url());
+  });
+  await page.goto("/");
+  const radio = page.locator("[data-radio]");
+  await expect(radio).not.toHaveClass(/is-playing/);
+  const loadedBeforePlay = scripts.length;
+
+  await page.getByRole("button", { name: "打开比特电台" }).click();
+  await expect(page.locator("#radio-panel")).toBeVisible();
+  await expect(page.locator("#radio-panel [data-radio-select]")).toHaveCount(4);
+  await page.locator("[data-radio-play]").click();
+  await expect(radio).toHaveClass(/is-playing/);
+  expect(scripts.length).toBeGreaterThan(loadedBeforePlay);
+  await page.locator("[data-radio-next]").click();
+  await expect(page.locator("[data-radio-select='1']")).toHaveAttribute("aria-current", "true");
+  await page.locator("[data-radio-play]").click();
+  await expect(radio).not.toHaveClass(/is-playing/);
+});
+
+test("computes the network and crypto tools in the browser", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Tool logic is viewport-independent.");
+  const external: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith("http://127.0.0.1")) external.push(request.url());
+  });
+
+  await page.goto("/tools/network/");
+  await page.locator("[data-subnet-input]").fill("10.20.30.40/22");
+  await expect(page.locator('[data-sn="network"]')).toHaveText("10.20.28.0");
+  await expect(page.locator('[data-sn="broadcast"]')).toHaveText("10.20.31.255");
+  await expect(page.locator('[data-sn="hosts"]')).toHaveText("1,022");
+  await expect(page.locator('[data-sn="scope"]')).toContainText("私有地址");
+  await page.locator("[data-bw-mbps]").fill("800");
+  await expect(page.locator("[data-bw-speed]")).toHaveText("100 MB/s");
+
+  await page.goto("/tools/crypto/");
+  await expect(page.locator(".tool-disclaimer")).toContainText("不构成投资建议");
+  await page.locator("[data-p-entry]").fill("100");
+  await page.locator("[data-p-exit]").fill("110");
+  await page.locator("[data-p-margin]").fill("100");
+  await page.locator("[data-p-leverage]").fill("10");
+  await page.locator("[data-p-fee]").fill("0");
+  await expect(page.locator("[data-p-net]")).toHaveText("100");
+  await expect(page.locator("[data-p-roe]")).toHaveText("100%");
+  await page.locator("[data-l-entry]").fill("100");
+  await page.locator("[data-l-leverage]").fill("10");
+  await page.locator("[data-l-mmr]").fill("0");
+  await expect(page.locator("[data-l-price]")).toHaveText("90");
+
+  await page.goto("/tools/finance/");
+  await page.locator("[data-m-loan]").fill("120");
+  await page.locator("[data-m-rate]").fill("0");
+  await page.locator("[data-m-years]").fill("10");
+  await expect(page.locator("[data-m-annuity]")).toHaveText("¥10,000");
+
+  await page.goto("/tools/dev/");
+  await expect(page.locator("[data-json-error]")).toContainText("JSON 语法正确");
+  await page.locator("[data-b64-input]").fill("比特");
+  await page.locator("[data-b64='encode']").click();
+  await expect(page.locator("[data-b64-output]")).toHaveText("5q+U54m5");
+  expect(external).toEqual([]);
 });
 
 test("keeps the admin noindex and loads Decap from the local build", async ({ page }, testInfo) => {
@@ -286,7 +408,7 @@ test("keeps the admin noindex and loads Decap from the local build", async ({ pa
 
   const response = await page.goto("/admin/");
   expect(response?.ok()).toBeTruthy();
-  await expect(page).toHaveTitle("JunhaoChou Admin");
+  await expect(page).toHaveTitle("比特小屋 Admin");
   await expect(page.locator("meta[name='robots']")).toHaveAttribute(
     "content",
     "noindex, nofollow, noarchive",
@@ -314,31 +436,16 @@ test("keeps the admin noindex and loads Decap from the local build", async ({ pa
   ).toBeTruthy();
 });
 
-test("publishes canonical, Open Graph, and JSON-LD metadata on every detail type", async ({
+test("publishes canonical, Open Graph, and JSON-LD metadata on article pages", async ({
   page,
 }, testInfo) => {
   test.skip(
     testInfo.project.name !== "desktop",
     "Metadata is build output, independent of viewport.",
   );
-  const detailPages = [
-    {
-      path: "/articles/ansys-codex-workflow/",
-      types: ["Article", "BreadcrumbList"],
-    },
-    {
-      path: "/research/vnbtatizr-molecular-dynamics/",
-      types: ["ScholarlyArticle", "BreadcrumbList"],
-    },
-    {
-      path: "/projects/knowledge-blog/",
-      types: ["CreativeWork", "BreadcrumbList"],
-    },
-  ] as const;
-
-  for (const detail of detailPages) {
-    await page.goto(detail.path);
-    const canonicalUrl = `${canonicalOrigin}${detail.path}`;
+  for (const path of ["/articles/vps-secure-ubuntu/", "/articles/u-card-risk-basics/"]) {
+    await page.goto(path);
+    const canonicalUrl = `${canonicalOrigin}${path}`;
     await expect(page.locator("link[rel='canonical']")).toHaveAttribute("href", canonicalUrl);
     await expect(page.locator("meta[property='og:url']")).toHaveAttribute("content", canonicalUrl);
     await expect(page.locator("meta[property='og:type']")).toHaveAttribute("content", "article");
@@ -361,7 +468,8 @@ test("publishes canonical, Open Graph, and JSON-LD metadata on every detail type
           return Array.isArray(schema["@type"]) ? schema["@type"] : [schema["@type"]];
         }),
       );
-    for (const schemaType of detail.types) expect(schemaTypes).toContain(schemaType);
+    for (const schemaType of ["Article", "BreadcrumbList"])
+      expect(schemaTypes).toContain(schemaType);
   }
 });
 
@@ -369,42 +477,41 @@ test("filters the article archive by topic and keeps the URL shareable", async (
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Filtering logic is viewport-independent.");
-  await page.goto("/articles/?topic=engineering");
+  await page.goto("/articles/?topic=server");
 
   const visible = page.locator(".post-item[data-topic]:visible");
-  await expect(page.locator("[data-topic-link='engineering']")).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(page.locator("[data-topic-link='server']")).toHaveAttribute("aria-current", "true");
   expect(await visible.count()).toBeGreaterThan(0);
   for (const topic of await visible.evaluateAll((items) =>
     items.map((item) => (item as HTMLElement).dataset.topic),
   )) {
-    expect(topic).toBe("engineering");
+    expect(topic).toBe("server");
   }
 
   await page.locator("[data-topic-link='']").click();
   await expect(page).toHaveURL(/\/articles\/$/);
-  await expect(page.locator(".post-item[data-topic]:visible")).toHaveCount(9);
+  await expect(page.locator(".post-item[data-topic]:visible")).toHaveCount(8);
 
-  await page.locator("[data-topic-link='digital']").click();
-  await expect(page).toHaveURL(/\?topic=digital$/);
-  await expect(page.locator("[data-topic-status]")).toContainText("网络与数字生活");
+  await page.locator("[data-topic-link='crypto']").click();
+  await expect(page).toHaveURL(/\?topic=crypto$/);
+  await expect(page.locator("[data-topic-status]")).toContainText("加密货币");
+
+  await page.locator("[data-topic-link='life']").click();
+  await expect(page.locator("[data-archive-empty]")).toBeVisible();
 });
 
-test("redirects every V2 route merged by the V4 information architecture", async ({
-  page,
-}, testInfo) => {
+test("redirects every retired or merged route", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Redirect pages are static build output.");
   const legacy = [
-    { from: "/projects/", to: "/research/" },
+    { from: "/research/", to: "/" },
+    { from: "/research/vnbtatizr-molecular-dynamics/", to: "/" },
+    { from: "/projects/knowledge-blog/", to: "/" },
+    { from: "/articles/ansys-codex-workflow/", to: "/articles/" },
     { from: "/categories/", to: "/articles/" },
-    { from: "/categories/vps/", to: "/articles/?topic=engineering" },
-    { from: "/categories/ansys/", to: "/articles/?topic=computing" },
-    { from: "/categories/learning/", to: "/articles/?topic=methods" },
-    { from: "/categories/cards/", to: "/articles/?topic=digital" },
-    { from: "/tools/", to: "/about/" },
-    { from: "/friends/", to: "/about/" },
+    { from: "/categories/vps/", to: "/articles/?topic=server" },
+    { from: "/categories/learning/", to: "/articles/?topic=software" },
+    { from: "/categories/cards/", to: "/articles/?topic=crypto" },
+    { from: "/friends/", to: "/links/" },
   ];
   for (const route of legacy) {
     await page.goto(route.from);
@@ -412,13 +519,11 @@ test("redirects every V2 route merged by the V4 information architecture", async
   }
 });
 
-test("ships no 3D runtime after the V4 removal of the avatar introduction", async ({
-  page,
-}, testInfo) => {
+test("ships no 3D runtime", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "One browser is sufficient for this audit.");
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
   await page.goto("/about/");
-  await expect(page.locator("[data-profile-open], #profile-dialog, canvas")).toHaveCount(0);
+  await expect(page.locator("[data-profile-open], #profile-dialog")).toHaveCount(0);
   expect(requests.filter((url) => /\.glb$|three/iu.test(url))).toEqual([]);
 });

@@ -31,7 +31,7 @@ import { Moon, Sun } from "lucide-astro";
 
   const savedTheme = () => {
     try {
-      return localStorage.getItem("junhao-theme");
+      return localStorage.getItem("bitcabin-theme");
     } catch {
       return null;
     }
@@ -42,14 +42,14 @@ import { Moon, Sun } from "lucide-astro";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (persist) {
       try {
-        localStorage.setItem("junhao-theme", dark ? "dark" : "light");
+        localStorage.setItem("bitcabin-theme", dark ? "dark" : "light");
       } catch {}
     }
     const next = dark ? "浅色" : "深色";
     button?.setAttribute("aria-pressed", String(dark));
     button?.setAttribute("aria-label", `切换为${next}模式`);
     button?.setAttribute("title", `切换为${next}模式`);
-    document.dispatchEvent(new CustomEvent("junhao:theme", { detail: { dark } }));
+    document.dispatchEvent(new CustomEvent("bitcabin:theme", { detail: { dark } }));
   };
 
   applyTheme(document.documentElement.classList.contains("dark"));

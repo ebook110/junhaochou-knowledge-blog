@@ -43,17 +43,23 @@ const htmlFiles = allFiles.filter((file) => file.endsWith(".html"));
 let pagefindBodies = 0;
 const redirectRoutes = [];
 
-// V4 merged sections; each legacy route must still resolve through a redirect page.
+// V5 retired the research and project sections; V4 merged V2 sections. Each legacy route must
+// still resolve through a redirect page.
 const expectedRedirects = {
-  "projects/index.html": "/research/#projects",
+  "research/index.html": "/",
+  "research/vnbtatizr-molecular-dynamics/index.html": "/",
+  "projects/index.html": "/",
+  "projects/knowledge-blog/index.html": "/",
+  "articles/ansys-codex-workflow/index.html": "/articles/",
   "categories/index.html": "/articles/",
-  "tools/index.html": "/about/#tools",
-  "friends/index.html": "/about/#friends",
-  "categories/vps/index.html": "/articles/?topic=engineering",
-  "categories/ansys/index.html": "/articles/?topic=computing",
-  "categories/learning/index.html": "/articles/?topic=methods",
-  "categories/cards/index.html": "/articles/?topic=digital",
+  "friends/index.html": "/links/",
+  "categories/vps/index.html": "/articles/?topic=server",
+  "categories/ansys/index.html": "/articles/",
+  "categories/learning/index.html": "/articles/?topic=software",
+  "categories/cards/index.html": "/articles/?topic=crypto",
 };
+// The site is anonymous: the owner's name, account and address must not reach public pages.
+const identityPattern = /JunhaoChou|ebook110|junhaozhou163/u;
 
 for (const file of htmlFiles) {
   const content = await readFile(file, "utf8");
@@ -76,6 +82,7 @@ for (const file of htmlFiles) {
   }
 
   if (content.includes("data-pagefind-body")) pagefindBodies += 1;
+  if (identityPattern.test(content)) fail(file, "page exposes the owner's identity");
   if (!isAdmin) {
     if (!/<title>[^<]+<\/title>/iu.test(content)) fail(file, "missing a non-empty title");
     if (!meta(content, "description")) fail(file, "missing description metadata");
@@ -88,27 +95,47 @@ for (const file of htmlFiles) {
     if (!/\salt=["'][^"']*["']/iu.test(image[0])) fail(file, "image is missing an alt attribute");
   }
 
-  if (/^(articles|research|projects)\/[^/]+\/index\.html$/u.test(route)) {
+  if (/^articles\/[^/]+\/index\.html$/u.test(route)) {
     if (!content.includes("data-pagefind-body")) fail(file, "canonical detail lacks Pagefind body");
     if (content.includes('data-pagefind-ignore="all"')) fail(file, "canonical detail is ignored");
     if (meta(content, "og:type") !== "article") fail(file, "detail Open Graph type is not article");
   }
 }
 
-if (pagefindBodies !== 14) {
-  failures.push(`Expected 14 canonical Pagefind bodies, found ${pagefindBodies}.`);
+// Eight articles plus the four tool pages.
+if (pagefindBodies !== 12) {
+  failures.push(`Expected 12 canonical Pagefind bodies, found ${pagefindBodies}.`);
 }
 
 const homepagePath = join(root, "index.html");
 const homepage = await readFile(homepagePath, "utf8");
-if (!homepage.includes("FORM: V4 Research Notebook")) {
-  fail(homepagePath, "V4 design direction contract was removed by the build");
+if (!homepage.includes("FORM: V5 比特小屋")) {
+  fail(homepagePath, "V5 design direction contract was removed by the build");
 }
 for (const route of Object.keys(expectedRedirects)) {
   if (!redirectRoutes.includes(route)) failures.push(`Missing legacy redirect page: ${route}`);
 }
 if (allFiles.some((file) => /\.(glb|blend)$/iu.test(file))) {
-  failures.push("dist contains 3D model files; V4 removed the 3D introduction.");
+  failures.push("dist contains 3D model files; the 3D introduction was removed in V4.");
+}
+const displayFont = homepage.match(/\/fonts\/display\.[\da-f]{10}\.woff2/u)?.[0];
+if (!displayFont) {
+  fail(
+    homepagePath,
+    "missing the hashed, subset display font (run scripts/build-display-font.mjs)",
+  );
+} else {
+  const fontPath = join(root, displayFont);
+  if (!(await exists(fontPath))) fail(homepagePath, `display font ${displayFont} is not in dist`);
+  else if ((await stat(fontPath)).size > 200 * 1024) fail(fontPath, "display font exceeds 200 KiB");
+  if (!new RegExp(`<link[^>]+rel="preload"[^>]+href="${displayFont}"`, "u").test(homepage)) {
+    fail(homepagePath, "display font is not preloaded");
+  }
+}
+for (const file of htmlFiles) {
+  if ((await readFile(file, "utf8")).includes("/fonts/display.woff2")) {
+    fail(file, "unresolved display font placeholder");
+  }
 }
 if (/unpkg\.com|fonts\.googleapis\.com/iu.test(homepage)) {
   fail(homepagePath, "homepage contains a forbidden floating CDN or external font");
@@ -166,7 +193,9 @@ for (const sitemapFile of sitemapFiles) {
     fail(sitemapFile, "admin route must not be discoverable through the sitemap");
   }
   if (
-    /https:\/\/junhaochou\.com\/(projects|categories|tools|friends)\/<\/loc>/u.test(sitemapContent)
+    /https:\/\/junhaochou\.com\/(research|projects|categories|friends)\/[^<]*<\/loc>/u.test(
+      sitemapContent,
+    )
   ) {
     fail(sitemapFile, "legacy redirect routes must not be listed in the sitemap");
   }

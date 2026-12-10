@@ -1,4 +1,4 @@
-type RelationCollection = "articles" | "research" | "projects";
+type RelationCollection = "articles";
 
 const stableSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
