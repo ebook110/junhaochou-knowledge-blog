@@ -3,7 +3,7 @@ title: 从零部署一台安全的 Ubuntu VPS
 description: 用最小暴露面完成 Ubuntu VPS 的账户、更新、SSH、UFW 与可验证部署基线。
 slug: vps-secure-ubuntu
 pubDate: 2026-07-18
-updatedDate: 2026-07-22
+updatedDate: 2026-12-11
 topic: server
 tags: [Ubuntu, VPS, SSH, 安全基线]
 series: VPS 建站基础
@@ -38,15 +38,34 @@ install -d -m 700 -o deployer -g deployer /home/deployer/.ssh
 
 安全更新应当是可观察的常规维护，而不是一次性动作。修改 SSH 配置前先备份，重载服务前用语法检查确认。
 
-```bash title="更新系统并检查 SSH 配置"
+```bash title="更新系统并备份 SSH 配置"
 sudo apt update && sudo apt upgrade -y
-sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
-sudoedit /etc/ssh/sshd_config
-sudo sshd -t
-sudo systemctl reload ssh
+sudo cp -a /etc/ssh /etc/ssh.bak-$(date +%F)
 ```
 
 建议明确关闭 root 远程登录与密码认证，并保留公钥认证。不同网络环境的 SSH 端口策略不同；更换端口不是访问控制的替代品。
+
+### 改了主配置却没生效？检查 sshd_config.d
+
+Ubuntu 24.04 的 `/etc/ssh/sshd_config` 在文件开头就用 `Include` 引入了 `/etc/ssh/sshd_config.d/*.conf`，而 OpenSSH 对同一个选项**只采用第一次读到的值**。很多云镜像和 ISO 安装都会由 cloud-init 写入 `50-cloud-init.conf`，内容往往只有一行 `PasswordAuthentication yes`。这时你在主文件里写的 `no` 会被它抢先，密码登录仍然开着。
+
+更稳妥的做法是把加固项写进一个排序靠前的独立文件，不改动主文件和厂商文件：
+
+```bash title="用独立配置文件加固 SSH"
+ls /etc/ssh/sshd_config.d/
+sudo tee /etc/ssh/sshd_config.d/00-hardening.conf >/dev/null <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+EOF
+sudo sshd -t
+sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|pubkeyauthentication)'
+sudo systemctl reload ssh
+```
+
+`sshd -T` 打印的是最终生效的配置，以它为准，不以你编辑过的文件为准。`00-` 前缀让这个文件排在 `50-cloud-init.conf` 之前被读取。之后若 cloud-init 重新生成自己的文件，你的设置也不会被覆盖。
+
+如果确实要改 SSH 端口，注意 Ubuntu 24.04 默认由 `ssh.socket` 监听端口，只重启 `ssh` 服务不会让新端口生效。改完后需要执行 `sudo systemctl daemon-reload` 和 `sudo systemctl restart ssh.socket`，并且**先**在 UFW 放行新端口、用第二个终端测试成功，再关闭旧端口。
 
 ## 3. 仅允许必要入站流量
 

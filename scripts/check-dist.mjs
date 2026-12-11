@@ -113,9 +113,19 @@ for (const file of htmlFiles) {
   }
 }
 
-// Eight articles plus the four tool pages.
-if (pagefindBodies !== 12) {
-  failures.push(`Expected 12 canonical Pagefind bodies, found ${pagefindBodies}.`);
+// Every published article plus the four tool pages.
+const articleSources = fileURLToPath(new URL("../src/content/articles/", import.meta.url));
+let publishedArticles = 0;
+for (const entry of await readdir(articleSources)) {
+  if (!/\.mdx?$/u.test(entry)) continue;
+  const source = await readFile(join(articleSources, entry), "utf8");
+  if (!/^draft:\s*true\s*$/mu.test(source.split(/^---\s*$/mu)[1] ?? "")) publishedArticles += 1;
+}
+const expectedPagefindBodies = publishedArticles + 4;
+if (pagefindBodies !== expectedPagefindBodies) {
+  failures.push(
+    `Expected ${expectedPagefindBodies} canonical Pagefind bodies (${publishedArticles} articles + 4 tool pages), found ${pagefindBodies}.`,
+  );
 }
 
 const homepagePath = join(root, "index.html");

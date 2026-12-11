@@ -1,0 +1,137 @@
+---
+title: 用 Uptime Kuma 给自己的服务装上监控：Docker 部署、反向代理与通知
+description: 开源监控工具 Uptime Kuma 的 Docker 部署方法：只绑定本机端口、通过 Nginx 提供 HTTPS、设置监控项和通知，并做好备份与升级。
+slug: uptime-kuma-monitoring
+pubDate: 2026-12-11
+topic: opensource
+tags: [Uptime Kuma, Docker, 监控, 自托管]
+series: VPS 建站基础
+seriesOrder: 3
+prerequisites: [已完成 VPS 安全基线, 已安装 Docker Engine 与 Docker Compose]
+environment: [Ubuntu 24.04 LTS, Docker Compose v2, Uptime Kuma 2.x]
+toc: true
+disclaimer: 只监控你自己拥有或获得授权的服务；高频探测第三方网站可能违反对方条款，也会被视为异常流量。
+related: [vps-secure-ubuntu, docker-sub2api, linux-service-checklist]
+---
+
+> **一句话介绍**：[Uptime Kuma](https://github.com/louislam/uptime-kuma) 是一个开源、自托管的可用性监控工具。它定时检查你的网站、端口或容器，挂了就通过 Telegram、邮件等渠道提醒你，还能生成一个公开的状态页。
+
+## 为什么值得装一个
+
+服务挂掉往往不是你自己先发现的，而是朋友或读者来问“你的网站怎么打不开了”。一个监控工具能把“被动发现”变成“主动通知”，并留下可用率和响应时间的历史记录，排查时有据可查。
+
+Uptime Kuma 的优点是部署简单：一个容器、一个数据目录，网页里点几下就能加监控。它不追求替代 Prometheus 那样的指标体系，适合个人和小团队。
+
+## 1. 用 Docker Compose 部署
+
+新建一个目录专门放它，数据目录和配置文件放在一起，备份时打包整个目录即可。
+
+```yaml title="/opt/uptime-kuma/compose.yaml"
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:3001:3001"
+```
+
+几个要点：
+
+- 镜像用 `2` 这个大版本标签，官方已不推荐 `latest`。如果你需要更严格地控制版本，可以固定到具体的小版本号。
+- 端口只绑定 `127.0.0.1`，外网访问统一走下一步的 Nginx 和 HTTPS，不要直接把 3001 端口暴露到公网。
+- 数据目录 `./data` 里是 SQLite 数据库。官方文档提醒**不要把它放在 NFS 等网络文件系统上**，否则可能损坏数据库。
+
+```bash title="启动并检查"
+cd /opt/uptime-kuma
+docker compose config
+docker compose up -d
+docker compose ps
+docker compose logs --tail=50 uptime-kuma
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/
+```
+
+最后一条命令返回 `200` 或 `302` 都说明服务已经起来了。
+
+## 2. 用 Nginx 提供 HTTPS 入口
+
+Uptime Kuma 的网页通过 WebSocket 实时刷新，反向代理时**必须转发 Upgrade 头**，否则页面能打开，但会一直显示连接中。
+
+```nginx title="/etc/nginx/sites-available/status.example.com"
+server {
+  # Ubuntu 24.04 自带 Nginx 1.24 的写法；1.25.1 及以后可改成单独一行 http2 on;
+  listen 443 ssl http2;
+  server_name status.example.com;
+
+  # ssl_certificate 与 ssl_certificate_key 按你自己的证书路径填写
+
+  location / {
+    proxy_pass http://127.0.0.1:3001;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+```bash title="启用并检查语法"
+sudo ln -s /etc/nginx/sites-available/status.example.com /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+`status.example.com` 换成你自己的子域名。打开网页后，第一件事是创建管理员账户，密码用密码管理器生成，不要和其他服务共用。
+
+## 3. 添加监控项
+
+在网页里点“添加监控项”，常用的几种类型：
+
+| 类型           | 适合监控什么                 | 建议                                   |
+| -------------- | ---------------------------- | -------------------------------------- |
+| HTTP(s)        | 网站首页、健康检查接口       | 优先用专门的 `/healthz` 之类的轻量路径 |
+| HTTP(s) 关键字 | 页面能打开但内容出错的情况   | 关键字选页面上稳定出现的一段文字       |
+| TCP 端口       | 数据库、SSH 等非 HTTP 服务   | 只监控你自己的主机                     |
+| Docker 容器    | 同一台机器上的容器是否在运行 | 需要挂载 Docker socket，见下文的取舍   |
+
+检测间隔一般 60 秒就够了。间隔太短不会让你更早修好问题，反而会制造噪声。建议把“重试次数”设为 1–2 次，避免一次网络抖动就发告警。
+
+> **关于 Docker 容器监控**：它需要把 `/var/run/docker.sock` 挂进 Uptime Kuma 容器，这等于把整台主机的 Docker 控制权交给它。如果只是想知道服务是否可用，用 HTTP 或 TCP 监控就够了，不必为此扩大权限。
+
+## 4. 设置通知
+
+在“设置 → 通知”里添加通知渠道，Uptime Kuma 支持几十种，个人用户常用 Telegram 机器人或邮件（SMTP）。添加后先点“测试”，确认真的能收到，再把通知绑定到各个监控项上。
+
+机器人令牌、SMTP 密码只保存在 Uptime Kuma 自己的设置里，不要写进任何 Git 仓库或截图。
+
+## 5. 状态页（可选）
+
+“状态页”功能可以生成一个公开页面，展示各项服务的运行情况。公开前想一想：状态页会暴露你在运行哪些服务、用什么域名。个人项目可以只给自己看，没必要公开。
+
+## 6. 备份与升级
+
+**备份**：停掉容器后打包整个目录，复制到另一台机器或对象存储上。
+
+```bash title="冷备份"
+cd /opt/uptime-kuma
+docker compose stop
+sudo tar czf ~/uptime-kuma-$(date +%F).tar.gz data compose.yaml
+docker compose start
+```
+
+**升级**：先备份，再拉取新镜像并重建容器，然后查看日志确认迁移完成。
+
+```bash title="升级"
+docker compose pull
+docker compose up -d --force-recreate
+docker compose logs --tail=100 -f uptime-kuma
+```
+
+如果你还在用 1.x 版本，从 1.x 升级到 2.x 会做一次数据库迁移，数据多时可能要几分钟甚至更久。务必先备份，迁移过程中不要中断容器，并以[官方迁移说明](https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2)为准。
+
+## 小结
+
+一个容器、一个数据目录、一个反向代理，就能让你在服务出问题时第一时间知道。下一步可以结合《[Linux 服务故障排查清单](/articles/linux-service-checklist/)》，收到告警后按清单一层层排查。

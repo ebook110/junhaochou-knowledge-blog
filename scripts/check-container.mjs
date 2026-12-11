@@ -79,6 +79,19 @@ if (adminRedirect) {
   if (!location.endsWith("/admin/")) fail("/admin", `unexpected redirect location ${location}`);
 }
 
+// Redirects stay relative so the HTTPS scheme from Cloudflare is kept without an extra hop.
+for (const [path, target] of [
+  ["/friends/", "/links/"],
+  ["/research/", "/"],
+  ["/categories/cards/", "/articles/?topic=crypto"],
+]) {
+  const legacy = await request(path, { redirect: "manual", status: 301, body: false });
+  if (legacy) {
+    const location = header(legacy.response, "location");
+    if (location !== target) fail(path, `expected relative redirect to ${target}, got ${location}`);
+  }
+}
+
 const admin = await request("/admin/");
 if (admin) {
   expectSecurityHeaders(admin.response, "/admin/");

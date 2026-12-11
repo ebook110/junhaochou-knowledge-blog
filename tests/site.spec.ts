@@ -563,7 +563,9 @@ test("filters the article archive by topic and keeps the URL shareable", async (
 
   await page.locator("[data-topic-link='']").click();
   await expect(page).toHaveURL(/\/articles\/$/);
-  await expect(page.locator(".post-item[data-topic]:visible")).toHaveCount(8);
+  const allPosts = await page.locator(".post-item[data-topic]").count();
+  expect(allPosts).toBeGreaterThan(8);
+  await expect(page.locator(".post-item[data-topic]:visible")).toHaveCount(allPosts);
 
   await page.locator("[data-topic-link='crypto']").click();
   await expect(page).toHaveURL(/\?topic=crypto$/);
