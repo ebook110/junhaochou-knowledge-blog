@@ -43,7 +43,7 @@ Contrast was checked: accent on white 5.13:1, muted on white 5.93:1, dark accent
 | Effects       | `src/components/SiteEffects.astro`                    | Canvas particle network (24–70 dots, links to the pointer), click sparkles, effects switch and back-to-top. Stored as `bitcabin-effects`.                                                                                           |
 | Cursor        | `public/cursors/arrow.svg`, `paw.svg`                 | Cartoon arrow and cat-paw link cursor, fine pointers only, only while effects are on.                                                                                                                                               |
 | 比特电台      | `MusicPlayer.astro`, `scripts/chiptune.ts`            | Floating disc bottom-left. Four original generative chiptune tracks (Web Audio square/triangle/noise). Never autoplays; the engine chunk loads on first play. State `bitcabin-radio`.                                               |
-| Post card     | `src/components/PostCard.astro`                       | Cover (16:9 WebP) or topic-tinted emoji placeholder, alternating sides on wide screens, whole card clickable via the title link.                                                                                                    |
+| Post card     | `src/components/PostCard.astro`                       | Generated cover (or frontmatter override, else topic-tinted emoji placeholder), alternating sides on wide screens, whole card clickable via the title link.                                                                         |
 | Sidebar       | `src/components/Sidebar.astro`                        | Profile card, announcement, categories with counts, tag cloud, recent posts, site info. Sticky from 1024px.                                                                                                                         |
 | Footer        | `src/components/Footer.astro`                         | Wave edge, brand, categories, site links, "小屋已亮灯 N 天" counted from the first article.                                                                                                                                         |
 | Tools         | `ToolShell.astro`, `pages/tools/*`, `scripts/tools/*` | Banner, jump chips, cards with `.tool-form` / `.result-grid` / `.tool-output`; finance and crypto pages show the disclaimer notice.                                                                                                 |
@@ -53,17 +53,28 @@ Contrast was checked: accent on white 5.13:1, muted on white 5.93:1, dark accent
 - `.layout`: main column + 18.5rem sidebar from 1024px; single column below.
 - Home: full-height hero (header overlays it), then category tiles, latest article cards, tool teasers, sidebar.
 - Archive: banner card with category chips (`?topic=` keeps working), year groups, empty-state message for categories without posts.
-- Article: one raised card with the cover bleeding to the card edges, meta strip, prose, licence note; sticky TOC card from 1100px, `<details>` TOC below.
+- Article: one raised card; kicker, title, deck and meta strip first, then the cover as a 21:9 rounded banner; prose with `#` section links (click copies the URL), licence note; sticky TOC card from 1100px, `<details>` TOC below.
 - Simple pages (tags, series, search, 404) use `.page-head` banner + content card.
+
+## Generated art (`npm run art`)
+
+`scripts/generate-art.mjs` draws everything in SVG (topic motif + 小比特 + floating bits on the topic hue) and renders it with Playwright's Chromium, then encodes with sharp. Output is committed: `public/art/covers/<slug>.webp` (1600×900, motif and mascot kept inside the central 880px so card crops and the 21:9 banner keep both), `public/art/og/<slug>.png` and `default.png` (1200×630 share cards with the title in the display face), `public/icons/` (apple-touch-icon, 192/512, maskable) referenced by `public/manifest.webmanifest`. `src/utils/art.ts` resolves them and falls back to the default card. `scripts/check-dist.mjs` fails a page whose `og:image` is not a shipped `/art/og/` card.
+
+## Reading and navigation
+
+- CJK typesetting on `body`: `text-autospace`, `text-spacing-trim`, `line-break: strict`; balanced headings and `text-wrap: pretty` paragraphs in articles.
+- Astro prefetch on hover/focus for every link, and cross-document view transitions (180 ms fade, header kept in place) when reduced motion is not requested.
+- KaTeX styles are not global: `scripts/copy-katex.mjs` copies them to `public/vendor/katex/<version>/` (git-ignored) before dev and build, and an article links them only when its body contains math (`src/utils/math.ts`).
+- RSS (`/rss.xml`) carries full article HTML with absolute links; `/uses/` lists what the site is built with (groups in `src/data/uses.ts`, empty groups hidden).
 
 ## Motion
 
 Hero title pop (transform only, so it does not delay LCP), typewriter subtitle, twinkling stars, drifting clouds, smoke, bobbing bot, rising bits, card lift, emoji wobble, spinning radio disc. Under `prefers-reduced-motion` the effects switch defaults to off, sparkles are not created, the typewriter stays on its first phrase and the radio disc stops spinning.
 
-## Verification (2026-12-10)
+## Verification (2026-12-10, first improvement batch)
 
-- `npm.cmd test`: astro check 0 errors, content contract 8 articles / 7 topics, secret scan, 76 HTML, no broken links, dist check (18 legacy redirects, 12 Pagefind bodies, 4.9 KiB initial JS gzip, identity scan), Playwright 22 passed / 18 skipped (viewport-specific).
-- Web vitals (throttled mobile lab): home LCP 2172–2348 ms, article LCP 1596–1804 ms, CLS 0.
+- `npm.cmd test`: astro check 0 errors, content contract 8 articles / 7 topics, secret scan, 77 HTML, no broken links, dist check (18 legacy redirects, 12 Pagefind bodies, 6.0 KiB initial JS gzip including prefetch, identity scan, generated share cards), Playwright 25 passed / 21 skipped (viewport-specific); same result with `CI=1` (bundled Chromium).
+- Web vitals (throttled mobile lab): home LCP ≈ 1980 ms (was 2172–2348 ms before KaTeX left the global CSS), article LCP ≈ 1650 ms, CLS 0.
 - Visual check in the preview at 1440px light and dark and at 375px with the mobile menu open.
 
 ## Rollback

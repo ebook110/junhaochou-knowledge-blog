@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "katex/dist/katex.min.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -111,8 +110,28 @@ body {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.75;
+  /* CJK typesetting: space between Han and Latin text, trimmed full-width punctuation. */
+  text-autospace: normal;
+  text-spacing-trim: normal;
+  line-break: strict;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Cross-document view transitions: pages fade into each other; the header stays put. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
 }
 
 ::selection {
@@ -899,7 +918,19 @@ button.chip:hover {
   line-height: 1.4;
 }
 
-.prose-article h2::before {
+.prose-article h2,
+.prose-article h3 {
+  position: relative;
+  text-wrap: balance;
+}
+
+.prose-article p,
+.prose-article li {
+  text-wrap: pretty;
+}
+
+/* Decorative "#" until the enhancement script replaces it with a real section link. */
+.prose-article h2:not(:has(.heading-anchor))::before {
   content: "#";
   margin-right: 0.45rem;
   color: var(--accent);
@@ -1044,6 +1075,41 @@ button.chip:hover {
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 0.5rem;
+}
+
+.heading-anchor {
+  margin-right: 0.45rem;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.prose-article h3 .heading-anchor {
+  opacity: 0.35;
+  transition: opacity 160ms ease;
+}
+
+.prose-article h3:hover .heading-anchor,
+.heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.heading-anchor:hover {
+  text-decoration: underline;
+}
+
+.heading-anchor[data-copied]::after {
+  content: attr(data-copied);
+  position: absolute;
+  top: -1.6rem;
+  left: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  padding: 0.1rem 0.6rem;
+  color: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .code-copy {

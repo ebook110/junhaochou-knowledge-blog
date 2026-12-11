@@ -9,6 +9,7 @@ const firstPost = articles.at(-1)?.data.pubDate;
 const year = new Date().getFullYear();
 const siteLinks = [
   ...navigation.filter((item) => item.href !== "/"),
+  { href: "/uses/", label: "小屋的家当", emoji: "🧰" },
   { href: "/search/", label: "搜索", emoji: "🔍" },
   { href: "/rss.xml", label: "RSS 订阅", emoji: "📡" },
 ];

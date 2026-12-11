@@ -102,7 +102,7 @@ collections:
           required: false,
           field: { label: 环境, name: environmentItem, widget: string },
         }
-      - label: 封面（可选，用于文章卡片、文章页头图与社交分享图）
+      - label: 封面（可选；不填时使用 npm run art 生成的原创封面）
         name: cover
         widget: object
         required: false
@@ -113,7 +113,7 @@ collections:
               name: src,
               widget: image,
               required: true,
-              hint: "仅上传 WebP；图片会提交至 public/images/covers。",
+              hint: "仅在需要自定义封面时上传 WebP；图片会提交至 public/images/covers。默认封面与分享卡由 npm run art 生成。",
             }
           - {
               label: 中文替代文本,

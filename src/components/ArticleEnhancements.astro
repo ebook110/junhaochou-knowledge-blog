@@ -44,6 +44,26 @@
   const headings = [
     ...document.querySelectorAll<HTMLElement>(".prose-article h2, .prose-article h3"),
   ];
+  // Section links: "#" before each heading; clicking also copies the section URL.
+  headings.forEach((heading) => {
+    if (!heading.id || heading.querySelector(".heading-anchor")) return;
+    const anchor = document.createElement("a");
+    anchor.className = "heading-anchor";
+    anchor.href = `#${heading.id}`;
+    anchor.textContent = "#";
+    anchor.setAttribute("aria-label", `本节链接：${heading.textContent?.trim() ?? ""}`);
+    anchor.addEventListener("click", () => {
+      const url = new URL(anchor.href, location.href).toString();
+      navigator.clipboard?.writeText(url).then(
+        () => {
+          anchor.dataset.copied = "已复制链接";
+          window.setTimeout(() => delete anchor.dataset.copied, 1600);
+        },
+        () => undefined,
+      );
+    });
+    heading.prepend(anchor);
+  });
   const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc-link")];
   const update = () => {
     const current = headings.filter((h) => h.getBoundingClientRect().top < 150).at(-1)?.id;

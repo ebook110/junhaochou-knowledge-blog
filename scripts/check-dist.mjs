@@ -84,6 +84,15 @@ for (const file of htmlFiles) {
   if (content.includes("data-pagefind-body")) pagefindBodies += 1;
   if (identityPattern.test(content)) fail(file, "page exposes the owner's identity");
   if (!isAdmin) {
+    // Every share image must be a generated card that ships in this build.
+    const shareImage = content.match(
+      /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/iu,
+    )?.[1];
+    if (!shareImage?.startsWith("https://junhaochou.com/art/og/")) {
+      fail(file, `share image must be a generated card under /art/og/, got ${shareImage}`);
+    } else if (!(await exists(join(root, new URL(shareImage).pathname.slice(1))))) {
+      fail(file, `share image is missing from the build: ${shareImage}`);
+    }
     if (!/<title>[^<]+<\/title>/iu.test(content)) fail(file, "missing a non-empty title");
     if (!meta(content, "description")) fail(file, "missing description metadata");
     if (!/<link\s+rel=["']canonical["'][^>]+href=["']https:\/\/junhaochou\.com/iu.test(content)) {
@@ -92,7 +101,9 @@ for (const file of htmlFiles) {
   }
 
   for (const image of content.matchAll(/<img\b[^>]*>/giu)) {
-    if (!/\salt=["'][^"']*["']/iu.test(image[0])) fail(file, "image is missing an alt attribute");
+    // A bare `alt` is the serialised form of alt="" (decorative image).
+    if (!/\salt(?:=["'][^"']*["'])?(?=[\s/>])/iu.test(image[0]))
+      fail(file, "image is missing an alt attribute");
   }
 
   if (/^articles\/[^/]+\/index\.html$/u.test(route)) {

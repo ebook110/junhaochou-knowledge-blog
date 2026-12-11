@@ -12,7 +12,9 @@ import {
   tagHref,
   topicHref,
 } from "../../utils/articles";
+import { articleCover, articleShareImage } from "../../utils/art";
 import { isoDate } from "../../utils/format";
+import { hasMath, katexStylesheet } from "../../utils/math";
 import { relatedSlugs } from "../../utils/relations";
 
 export async function getStaticPaths() {
@@ -50,8 +52,9 @@ const minutes = readingMinutes(article.body ?? "");
 const tocHeadings = data.toc ? headings.filter((heading) => heading.depth <= 3) : [];
 const articleUrl = new URL(articleHref(article), site.url).toString();
 const canonicalUrl = data.canonical ?? articleUrl;
-const image = data.cover?.src ?? "/images/covers/hero-engineering.webp";
-const imageAlt = data.cover?.alt ?? `${data.title}：${site.name}的教程文章`;
+const cover = articleCover(article);
+const image = articleShareImage(article);
+const imageAlt = `${data.title}｜${site.name}`;
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -93,24 +96,18 @@ const jsonLd = [
   imageAlt={imageAlt}
   ogType="article"
   jsonLd={jsonLd}
-  pagefind={{ type: "article", topic: data.topic, tags: data.tags, series: data.series }}
+  pagefind={{
+    type: "article",
+    topic: data.topic,
+    tags: data.tags,
+    series: data.series,
+    image: cover?.src,
+  }}
 >
+  {hasMath(article.body ?? "") && <link slot="head" rel="stylesheet" href={katexStylesheet} />}
   <div class="container page article-shell">
     <article class="article-main" data-pagefind-body>
       <header class="article-header">
-        {
-          data.cover && (
-            <img
-              class="article-cover"
-              src={data.cover.src}
-              alt={data.cover.alt}
-              width="1600"
-              height="900"
-              decoding="async"
-              fetchpriority="high"
-            />
-          )
-        }
         <p class="article-kicker">
           <a href="/articles/">📚 归档</a>
           <span aria-hidden="true">/</span>
@@ -150,6 +147,18 @@ const jsonLd = [
             )
           }
         </p>
+        {
+          cover && (
+            <img
+              class="article-cover"
+              src={cover.src}
+              alt={cover.alt}
+              width="1600"
+              height="900"
+              decoding="async"
+            />
+          )
+        }
       </header>
 
       {
@@ -317,12 +326,12 @@ const jsonLd = [
     box-shadow: var(--card-shadow);
   }
 
+  /* The title leads; the illustration follows as a wide banner. */
   .article-cover {
-    width: calc(100% + clamp(2.5rem, 8vw, 5rem));
-    max-width: none;
-    margin: calc(clamp(1.25rem, 4vw, 2.5rem) * -1) calc(clamp(1.25rem, 4vw, 2.5rem) * -1) 1.75rem;
-    aspect-ratio: 16 / 9;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    width: 100%;
+    margin-top: 1.5rem;
+    aspect-ratio: 21 / 9;
+    border-radius: var(--radius);
     object-fit: cover;
   }
 

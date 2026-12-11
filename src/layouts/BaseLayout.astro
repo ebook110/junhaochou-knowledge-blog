@@ -6,6 +6,7 @@ import SearchModal from "../components/SearchModal.astro";
 import SiteEffects from "../components/SiteEffects.astro";
 import MusicPlayer from "../components/MusicPlayer.astro";
 import { site } from "../data/site";
+import { defaultShareImage, shareImageSize } from "../utils/art";
 
 type PagefindType = "article" | "tool";
 
@@ -14,6 +15,8 @@ interface PagefindConfig {
   topic?: string;
   tags?: string[];
   series?: string;
+  /** Thumbnail for search results; defaults to the share image. */
+  image?: string;
 }
 
 interface Props {
@@ -33,7 +36,7 @@ const {
   title = site.title,
   description = site.description,
   canonical,
-  image = "/images/covers/hero-engineering.webp",
+  image = defaultShareImage,
   imageAlt = `${site.name}：实用科技教程与踩坑记录`,
   ogType = "website",
   jsonLd,
@@ -73,6 +76,8 @@ const serializedSchemas = schemas.map((schema) =>
       }
     </style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#f3f6fc" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1222" media="(prefers-color-scheme: dark)" />
     {robots && <meta name="robots" content={robots} />}
@@ -85,12 +90,22 @@ const serializedSchemas = schemas.map((schema) =>
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
     <meta property="og:image" content={imageUrl} />
+    {
+      image.endsWith(".png") && (
+        <>
+          <meta property="og:image:type" content="image/png" />
+          <meta property="og:image:width" content={String(shareImageSize.width)} />
+          <meta property="og:image:height" content={String(shareImageSize.height)} />
+        </>
+      )
+    }
     <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
     <meta name="twitter:image:alt" content={imageAlt} />
+    <slot name="head" />
     <link rel="alternate" type="application/rss+xml" title={`${site.name} RSS`} href="/rss.xml" />
     {
       pagefind && (
@@ -98,7 +113,7 @@ const serializedSchemas = schemas.map((schema) =>
           <meta data-pagefind-meta="title" content={title} />
           <meta data-pagefind-meta="description" content={description} />
           <meta data-pagefind-meta="type" content={pagefind.type} />
-          <meta data-pagefind-meta="image" content={image} />
+          <meta data-pagefind-meta="image" content={pagefind.image ?? image} />
           <meta data-pagefind-filter="type" content={pagefind.type} />
           {pagefind.topic && (
             <>

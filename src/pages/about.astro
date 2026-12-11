@@ -107,6 +107,7 @@ const stack = [
             ))
           }
         </dl>
+        <p class="about-more"><a href="/uses/">🧰 查看小屋的全部家当 →</a></p>
       </section>
 
       <section class="card about-section" aria-labelledby="about-boundary">
@@ -131,6 +132,21 @@ const stack = [
 </BaseLayout>
 
 <style>
+  .about-more {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .about-more a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .about-more a:hover {
+    text-decoration: underline;
+  }
+
   .about {
     display: grid;
     gap: 1.5rem;

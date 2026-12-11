@@ -1,0 +1,21 @@
+{
+  "name": "比特小屋",
+  "short_name": "比特小屋",
+  "description": "在比特的世界里，搭一间自己的小屋：VPS、软件、开源项目、eSIM 与理财的实用教程。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fc",
+  "theme_color": "#3d5afe",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

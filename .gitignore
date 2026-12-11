@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Copied from node_modules by scripts/copy-katex.mjs
+public/vendor/
 .astro/
 playwright-report/
 test-results/

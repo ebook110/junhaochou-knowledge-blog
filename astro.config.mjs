@@ -37,6 +37,8 @@ export default defineConfig({
   site: "https://junhaochou.com",
   output: "static",
   redirects,
+  // Fetch the next page when a link is hovered or focused, so navigation feels instant.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   integrations: [
     mdx(),
     sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/admin/") }),

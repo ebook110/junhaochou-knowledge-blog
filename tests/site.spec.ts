@@ -24,6 +24,7 @@ const publicRoutes: ReadonlyArray<{ path: string; heading: string | RegExp }> = 
   { path: "/tools/crypto/", heading: /加密货币计算器/ },
   { path: "/links/", heading: "友情链接" },
   { path: "/about/", heading: "关于比特小屋" },
+  { path: "/uses/", heading: "小屋的家当" },
   { path: "/healthz", heading: "ok" },
   { path: "/articles/vps-secure-ubuntu/", heading: /Ubuntu/ },
 ];
@@ -200,6 +201,7 @@ test("keeps representative public pages within a 390px viewport", async ({ page 
     "/articles/",
     "/about/",
     "/links/",
+    "/uses/",
     "/tools/",
     "/tools/dev/",
     "/tools/network/",
@@ -449,9 +451,14 @@ test("publishes canonical, Open Graph, and JSON-LD metadata on article pages", a
     await expect(page.locator("link[rel='canonical']")).toHaveAttribute("href", canonicalUrl);
     await expect(page.locator("meta[property='og:url']")).toHaveAttribute("content", canonicalUrl);
     await expect(page.locator("meta[property='og:type']")).toHaveAttribute("content", "article");
+    const slug = path.split("/").at(-2);
     await expect(page.locator("meta[property='og:image']")).toHaveAttribute(
       "content",
-      /^https:\/\/junhaochou\.com\//,
+      `${canonicalOrigin}/art/og/${slug}.png`,
+    );
+    await expect(page.locator("meta[property='og:image:width']")).toHaveAttribute(
+      "content",
+      "1200",
     );
     const imageAlt = await page.locator("meta[property='og:image:alt']").getAttribute("content");
     expect(imageAlt?.trim()).toBeTruthy();
@@ -470,6 +477,72 @@ test("publishes canonical, Open Graph, and JSON-LD metadata on article pages", a
       );
     for (const schemaType of ["Article", "BreadcrumbList"])
       expect(schemaTypes).toContain(schemaType);
+  }
+});
+
+test("leads articles with the title, then the generated cover, and links every section", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Layout order is viewport-independent.");
+  await page.goto("/articles/vps-secure-ubuntu/");
+  const title = await page.locator(".article-header h1").boundingBox();
+  const cover = page.locator(".article-cover");
+  await expect(cover).toHaveAttribute("src", "/art/covers/vps-secure-ubuntu.webp");
+  expect((await cover.boundingBox())!.y).toBeGreaterThan(title!.y);
+
+  const sections = page.locator(".prose-article h2");
+  await expect(page.locator(".prose-article h2 .heading-anchor")).toHaveCount(
+    await sections.count(),
+  );
+  const first = page.locator(".prose-article h2 .heading-anchor").first();
+  const id = await sections.first().getAttribute("id");
+  await expect(first).toHaveAttribute("href", `#${id}`);
+  await expect(first).toHaveAccessibleName(/本节链接/);
+});
+
+test("ships share cards, app icons and a full-text feed", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Static assets are viewport-independent.");
+  await page.goto("/");
+  await expect(page.locator("meta[property='og:image']")).toHaveAttribute(
+    "content",
+    `${canonicalOrigin}/art/og/default.png`,
+  );
+  const manifestHref = await page.locator("link[rel='manifest']").getAttribute("href");
+  const manifest = (await (await request.get(manifestHref!)).json()) as {
+    icons: { src: string }[];
+  };
+  const touchIcon = await page.locator("link[rel='apple-touch-icon']").getAttribute("href");
+  for (const src of [
+    touchIcon!,
+    ...manifest.icons.map((icon) => icon.src),
+    "/art/og/default.png",
+  ]) {
+    const response = await request.get(src);
+    expect(response.ok(), src).toBeTruthy();
+    expect(response.headers()["content-type"]).toContain("image/png");
+  }
+
+  const feed = await (await request.get("/rss.xml")).text();
+  expect(feed.match(/<content:encoded>/gu)?.length).toBeGreaterThanOrEqual(8);
+  expect(feed).not.toMatch(/\s(?:href|src)="\/(?!\/)/u);
+  expect(feed).not.toContain("<script");
+});
+
+test("loads KaTeX styles only on pages that contain math", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Stylesheets are viewport-independent.");
+  for (const path of ["/", "/articles/vps-secure-ubuntu/", "/tools/"]) {
+    await page.goto(path);
+    await expect(page.locator("link[href*='/vendor/katex/']")).toHaveCount(0);
+    const katexRules = await page.evaluate(() =>
+      [...document.styleSheets].some((sheet) => {
+        try {
+          return [...sheet.cssRules].some((rule) => rule.cssText.includes("KaTeX_Main"));
+        } catch {
+          return false;
+        }
+      }),
+    );
+    expect(katexRules, path).toBe(false);
   }
 });
 

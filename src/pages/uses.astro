@@ -1,0 +1,112 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { site } from "../data/site";
+import { usesGroups } from "../data/uses";
+
+const groups = usesGroups.filter((group) => group.items.length > 0);
+const description = `${site.name}用到的工具：建站、部署、写作校验与原创素材。`;
+---
+
+<BaseLayout title="小屋的家当" description={description}>
+  <div class="container page uses-page">
+    <header class="page-head">
+      <p class="eyebrow">🧰 USES</p>
+      <h1 class="page-title font-display">小屋的家当</h1>
+      <p class="page-lead">
+        这座小屋是用什么搭起来的。科技博客的老传统：把自己在用的工具列出来，也许正好有你需要的。
+      </p>
+      <nav class="chip-row uses-jump" aria-label="跳到分组">
+        {
+          groups.map((group) => (
+            <a class="chip" href={`#${group.id}`}>
+              <span aria-hidden="true">{group.emoji}</span> {group.title}
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+
+    {
+      groups.map((group) => (
+        <section class="card uses-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+          <h2 class="section-title font-display" id={`${group.id}-title`}>
+            <span class="emoji" aria-hidden="true">
+              {group.emoji}
+            </span>
+            {group.title}
+          </h2>
+          {group.lead && <p class="uses-lead">{group.lead}</p>}
+          <dl class="uses-list">
+            {group.items.map((item) => (
+              <div>
+                <dt>{item.href ? <a href={item.href}>{item.name}</a> : item.name}</dt>
+                <dd>{item.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .uses-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .uses-jump {
+    margin-top: 1.25rem;
+  }
+
+  .uses-group {
+    scroll-margin-top: calc(var(--header-height) + 1rem);
+  }
+
+  .uses-lead {
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .uses-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+  }
+
+  @media (min-width: 760px) {
+    .uses-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .uses-list > div {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+  }
+
+  .uses-list dt {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .uses-list dt a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .uses-list dt a:hover {
+    text-decoration: underline;
+  }
+
+  .uses-list dd {
+    margin: 0.2rem 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+</style>
