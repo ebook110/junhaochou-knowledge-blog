@@ -124,6 +124,17 @@ if (adminConfig) {
   expectHeader(adminConfig.response, "content-type", /^text\/yaml(?:;|$)/iu, "/admin/config.yml");
 }
 
+const manifest = await request("/manifest.webmanifest", { body: false });
+if (manifest) {
+  expectSecurityHeaders(manifest.response, "/manifest.webmanifest");
+  expectHeader(
+    manifest.response,
+    "content-type",
+    /^application\/manifest\+json(?:;|$)/iu,
+    "/manifest.webmanifest",
+  );
+}
+
 const adminPreview = await request("/admin/preview.css", { body: false });
 if (adminPreview) {
   expectSecurityHeaders(adminPreview.response, "/admin/preview.css");
