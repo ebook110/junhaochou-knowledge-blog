@@ -1045,6 +1045,26 @@ button.chip:hover {
   cursor: zoom-in;
 }
 
+.prose-article .article-figure {
+  margin-block: 2rem;
+}
+
+.prose-article .article-figure img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.prose-article .article-figure figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
 .prose-article table {
   display: block;
   width: 100%;

@@ -1,0 +1,19 @@
+---
+/**
+ * A captioned screenshot for article bodies. Width and height reserve space so the
+ * page does not shift while the lazily loaded image arrives.
+ */
+interface Props {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+}
+const { src, alt, width, height, caption } = Astro.props;
+---
+
+<figure class="article-figure">
+  <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

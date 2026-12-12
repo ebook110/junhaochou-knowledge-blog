@@ -3,6 +3,7 @@ title: 主流代理协议怎么选：Shadowsocks、VMess、VLESS、Reality、Tro
 description: 逐个讲清主流代理协议的工作原理、优点和短板：哪些靠随机加密，哪些伪装成 HTTPS，哪些改走 QUIC；再给出机场用户和自建用户各自的选择建议。
 slug: proxy-protocols-compared
 pubDate: 2026-12-12
+updatedDate: 2026-12-12
 topic: software
 tags: [代理协议, Shadowsocks, VMess, VLESS, Reality, Trojan, Hysteria2, TUIC]
 series: 代理与翻墙入门
@@ -14,10 +15,21 @@ related: [how-proxy-works, vpn-airport-vps-compared, client-subscription-guide]
 ---
 
 import MermaidDiagram from "../../components/MermaidDiagram.astro";
+import Screenshot from "../../components/Screenshot.astro";
 
-> **一句话说明**：所有代理协议都在解决同一件事：让你和代理服务器之间的流量既安全，又不被认出来。区别只在于“伪装成什么”和“走 TCP 还是 UDP”。
+第一次打开 v2rayN 的“配置项”菜单，多半会愣一下：VMess、VLESS、Shadowsocks、Trojan、Hysteria2、TUIC、AnyTLS……光是能手动添加的协议就有十几种。
 
-[上一篇](/articles/how-proxy-works/)讲到，代理协议大致有三条伪装路线：看起来像随机数据、看起来像普通 HTTPS、改走 UDP/QUIC。这一篇按这个顺序逐个介绍。
+<Screenshot
+  src="/images/proxy-series/v2rayn-import-menu.webp"
+  alt="v2rayN 配置项菜单展开，列出从剪贴板导入分享链接、扫描图片中的二维码，以及添加 VMess、VLESS、Shadowsocks、Trojan、Hysteria2、WireGuard、MASQUE、SOCKS、HTTP、TUIC、Anytls、NaïveProxy 等选项"
+  width={720}
+  height={770}
+  caption="v2rayN 7.25.6 的“配置项”菜单。背后列表里的节点都是演示数据，地址用的是保留给文档的 IP 段和 example.com。"
+/>
+
+这些名字看着吓人，其实都在解决同一件事：**让你和代理服务器之间的流量既安全，又别被认出来**。区别只在于“伪装成什么”和“走 TCP 还是 UDP”。
+
+[上一篇](/articles/how-proxy-works/)把伪装思路分成三条：看起来像随机数据、看起来像普通 HTTPS、改走 UDP/QUIC。这篇就按这个顺序一个个说。
 
 ## 先看全景
 
@@ -31,61 +43,52 @@ import MermaidDiagram from "../../components/MermaidDiagram.astro";
 | Hysteria2     | UDP       | 基于 QUIC，失败时像 HTTP/3 网站 | 需要或自签     | 烂线路上速度猛，怕 UDP 限速        |
 | TUIC v5       | UDP       | 基于 QUIC                       | 需要或自签     | 低延迟，生态比 Hysteria2 小        |
 
-下面逐个展开。
+## Shadowsocks：看起来像随机数据
 
-## 1. Shadowsocks：看起来像随机数据
+Shadowsocks（常简写成 SS）2012 年前后出现，思路极简：客户端和服务器共享一个密码，所有数据加密后直接发出去，连协议头都是密文。旁观者看到的就是一串毫无规律的字节。
 
-**原理。** Shadowsocks（常简写为 SS）2012 年前后出现，思路极简：客户端和服务器共享一个密码，所有数据用对称加密算法加密后直接发送，连协议头都是密文。在旁观者看来，这就是一串没有任何规律的字节。现在用的是 AEAD 加密方式（如 `aes-128-gcm`、`chacha20-ietf-poly1305`），以及加强了防重放能力的 Shadowsocks 2022（方法名以 `2022-blake3-` 开头）。
+现在用的是 AEAD 加密方式，比如 `aes-128-gcm`、`chacha20-ietf-poly1305`，以及加强了防重放能力的 Shadowsocks 2022（方法名以 `2022-blake3-` 开头）。
 
-**优点。**
+它的好处一目了然：简单、轻量，几乎所有客户端都支持，不需要域名和证书，老设备也跑得动。
 
-- 简单、轻量，几乎所有客户端都支持。
-- 不需要域名和证书，部署成本最低。
-- 性能开销小，老设备也跑得动。
+问题出在“随机”本身。2021 年 11 月起，GFW 能识别这种“什么都不像”的流量，历史上 Shadowsocks 服务器也多次遭到主动探测。单独直连用，到了敏感时期比较容易被封。
 
-**短板。**
+那为什么机场里还到处是 SS 节点？因为很多是**中转或专线**节点：国内这一段走运营商专线或国内中转服务器，根本不经过防火墙的公网检测，伪装能力就没那么重要了，简单高效反倒成了优点。
 
-- 2021 年 11 月起，GFW 能识别“完全加密流量”，“随机”本身成了特征。
-- 历史上 Shadowsocks 服务器多次遭到主动探测。
-- 单独直连使用时，在敏感时期比较容易被封。
+## VMess：V2Ray 的老牌协议
 
-**适合谁。** 很多机场的**中转和专线**节点用的仍是 Shadowsocks。原因是国内这一段走运营商专线或国内中转服务器，不经过防火墙的公网检测，协议的伪装能力就不那么重要了，简单高效反而是优点。
+VMess 是 V2Ray 项目自己设计的协议，用 UUID 当用户身份，加上时间戳做认证，数据全加密。它常和 WebSocket、TLS 组合，也就是常听到的“VMess + WS + TLS”，外观就是一个普通的 HTTPS 网站连接。
 
-## 2. VMess：V2Ray 的老牌协议
+生态成熟是它最大的本钱，资料和客户端都多。搭上 WebSocket + TLS 后还能套 CDN，服务器 IP 被封了，流量照样能经 CDN 的 IP 中转。
 
-**原理。** VMess 是 V2Ray 项目自研的协议，用 UUID 作为用户身份，加上时间戳做认证，数据全加密。它常和 WebSocket、TLS 组合使用，也就是常说的“VMess + WS + TLS”，这样外观就是一个普通的 HTTPS 网站连接。
+要留意的地方有三个：
 
-**优点。**
+- **时间要准**。认证依赖时间戳，客户端和服务器的时钟差太大（V2Ray 文档要求在 90 秒内）就连不上。“所有节点一起超时”，先看看电脑时间对不对。
+- **老配置要改**。早年的版本出过能被识别的问题，后来改用 AEAD 头部修好了。旧配置里 `alterId` 大于 0 的写法已经淘汰，填 0。
+- **别裸奔**。不套 TLS 单独用，同样属于“完全加密流量”。
 
-- 生态成熟，资料和客户端都很多。
-- 搭配 WebSocket + TLS 后可以套 CDN。服务器 IP 被封时，流量还能经由 CDN 的 IP 中转。
+现在新部署大多改用 VLESS 了，不过机场里还能见到大量 VMess 节点，用起来没问题。
 
-**短板。**
+## VLESS：把加密交给 TLS
 
-- 认证依赖时间。客户端和服务器的时钟差太大（V2Ray 文档要求在 90 秒内）就连不上，这是“全部节点超时”的常见原因之一。
-- 协议比后来的 VLESS 重，早年的版本出现过可被识别的问题，后来改用 AEAD 头部修复。旧配置里 `alterId` 大于 0 的写法已经淘汰，应使用 0。
-- 不套 TLS 单独使用时，同样属于“完全加密流量”。
+VLESS 是 Xray 项目 2020 年提出的轻量协议。它只管“你是谁、要去哪”，自己不加密，加密全交给外层的 TLS 或 Reality。少一层重复加密，速度更快，特征也更少。
 
-**现状。** 新部署大多改用 VLESS。机场里仍然能见到大量 VMess 节点，用起来没问题。
+它常和 **XTLS Vision** 流控一起出现，配置里写作 `flow: xtls-rprx-vision`。Vision 针对的是“TLS 套 TLS”：你访问 HTTPS 网站时，代理隧道里跑的也是 TLS，内外两层握手的包长和节奏有规律可循。Vision 会给内层握手加填充，之后尽量直接转发内层的加密数据，既减少特征，也省掉重复加密。
 
-## 3. VLESS：把加密交给 TLS
+VLESS 能跑在好几种传输层上：
 
-**原理。** VLESS 是 Xray 项目在 2020 年提出的轻量协议。它只负责“这是谁、要去哪”，自己不做加密，加密完全交给外层的 TLS 或 Reality。这样少了一层重复加密，速度更快，协议特征也更少。
+- **RAW**（以前叫 TCP）：直连，性能最好，常和 Reality 搭配。
+- **WebSocket、gRPC、XHTTP**：能过 CDN，用来救被封的 IP。XHTTP 是 Xray 较新的传输方式，兼顾 CDN 兼容和性能。
 
-VLESS 常和 **XTLS Vision** 流控（配置里写作 `flow: xtls-rprx-vision`）一起使用。它针对的是“TLS 套 TLS”的问题：你访问 HTTPS 网站时，代理隧道里跑的也是 TLS，内外两层握手的包长和节奏有规律可循。Vision 会对内层握手做填充，之后尽量直接转发内层的加密数据，减少可识别的特征和重复加密的开销。
+后来 Xray 还给 VLESS 加了可选的内置加密（VLESS Encryption），给不方便用 TLS 的场景用。
 
-**传输方式。** VLESS 可以跑在多种传输层上：
+缺点是配置项多，分享链接里的参数错一个就连不上；不用 Reality 的话，还得自己准备域名和证书。
 
-- **RAW（原来的 TCP）**：直连，性能最好，常和 Reality 搭配。
-- **WebSocket、gRPC、XHTTP**：可以过 CDN，用来救被封的 IP。XHTTP 是 Xray 较新的传输方式，兼顾 CDN 兼容和性能。
+## Reality：借别人的 TLS 握手
 
-**优点。** 轻量高效，组合灵活，Xray 生态里迭代最快。Xray 后来还为 VLESS 增加了可选的内置加密（VLESS Encryption），用于不方便使用 TLS 的场景。
+Reality 是 VLESS 最常见的搭档，2023 年随 Xray 推出。
 
-**短板。** 配置项多，分享链接里的参数一个写错就连不上。不用 Reality 时，需要自己准备域名和证书。
-
-## 4. Reality：借别人的 TLS 握手
-
-**原理。** Reality 是 VLESS 最常见的搭档，2023 年随 Xray 推出。普通 TLS 需要你有自己的域名和证书，而域名和证书本身就会暴露信息。Reality 的做法是**借用一个真实大网站的 TLS 握手**：
+普通 TLS 需要你有自己的域名和证书，而域名和证书本身就会暴露信息。Reality 换了个思路：**借一个真实大网站的 TLS 握手来用**。
 
 <MermaidDiagram
   chart={`flowchart LR
@@ -96,71 +99,69 @@ VLESS 常和 **XTLS Vision** 流控（配置里写作 `flow: xtls-rprx-vision`�
 `}
 />
 
-- 客户端握手时，SNI 写的是某个真实网站的域名（称为 target，旧版本叫 dest），同时在握手中藏入只有你的服务器能验证的信息（基于公钥和 shortId）。
-- 服务器验证通过，就作为代理工作。
-- 验证不通过的连接（比如 GFW 的主动探测），服务器会把它原样转发给那个真实网站。探测者拿到的是真网站的真证书，看不出破绽。
+过程是这样的：客户端握手时，SNI 写的是某个真实网站的域名（叫 target，旧版本叫 dest），同时在握手里藏一段只有你的服务器能验证的信息，靠的是公钥和 shortId。服务器验证通过，就当代理用；验证不通过的连接，比如 GFW 的主动探测，服务器会原样转给那个真实网站。探测者拿到的是真网站的真证书，挑不出毛病。
 
-**优点。**
+落到客户端里，就是下面这一页。v2rayN 手动添加 VLESS 节点时，Reality 相关的几个字段都在下半部分：
 
-- 不需要域名，不需要证书，也就没有“域名被封”或“证书暴露”的问题。
-- 对主动探测的抵抗力强。
-- 和 Vision 搭配（VLESS + Reality + Vision）是目前自建用户最主流的方案之一。
+<Screenshot
+  src="/images/proxy-series/v2rayn-vless-reality.webp"
+  alt="v2rayN 的 VLESS 编辑窗口：流控选 xtls-rprx-vision，传输协议 raw，传输层安全选 reality，下面依次是 SNI、Fingerprint（chrome）、PublicKey、ShortId、SpiderX 字段"
+  width={898}
+  height={900}
+  caption="v2rayN 里一个 VLESS + Reality + Vision 节点的编辑页。地址是文档保留 IP，用户 ID 和公钥都是临时随机生成的演示值，连不上任何服务器。"
+/>
 
-**短板。**
+对照着看：“流控”选 `xtls-rprx-vision`，“传输协议”选 `raw`，“传输层安全”选 `reality`，SNI 填被借用的网站域名，PublicKey 和 ShortId 由服务器那边给出，Fingerprint 一般选 `chrome`，让握手外形更像真浏览器。这些都不用手填，导入分享链接时会自动带上，这里只是让你知道它们各管什么。
 
-- 只能直连，**不能套 CDN**。服务器 IP 被封，就只能换 IP。
-- target 的选择有讲究。Xray 官方文档建议选和服务器同一个网络运营商（ASN）下的网站，并且不要选托管在 Cloudflare 等 CDN 后面的网站。
-- 客户端必须设置浏览器指纹（`fingerprint`，常用 `chrome`），让握手的外形更像真浏览器。
+Reality 的长处是不要域名、不要证书，也就没有“域名被封”“证书暴露”的烦恼，对主动探测的抵抗力也强。VLESS + Reality + Vision 是目前自建用户最主流的方案之一。
 
-## 5. Trojan：本身就是一个 HTTPS 网站
+短处也明确：
 
-**原理。** Trojan 2019 年出现，思路是“最好的伪装是真的”：服务器就是一个正常的 HTTPS 网站，有真实的域名和证书。客户端在 TLS 连接里先发一个密码，密码对了就作为代理工作；不对，或者是普通浏览器的访问，就交给后面真实的网站去回应。
+- 只能直连，**不能套 CDN**。服务器 IP 被封，只能换 IP。
+- target 要挑。Xray 官方文档建议选和服务器同一个网络运营商（ASN）下的网站，并且别选托管在 Cloudflare 这类 CDN 后面的网站。
 
-**优点。** 原理简单，伪装自然，对主动探测的回应就是一个正常网站。客户端支持面广。
+## Trojan：本身就是一个 HTTPS 网站
 
-**短板。**
+Trojan 2019 年出现，信奉“最好的伪装是真的”：服务器就是一个正常的 HTTPS 网站，有真实的域名和证书。客户端在 TLS 连接里先报一个密码，对了就当代理用；不对，或者是普通浏览器来访问，就交给后面真实的网站去回应。
 
-- 需要自己的域名和有效证书，证书过期就连不上。
-- 同样存在 TLS 套 TLS 的特征。2022 年 10 月，[GFW Report 记录到](https://gfw.report/blog/blocking_of_tls_based_circumvention_tools/en)大量基于 TLS 的代理（包括 Trojan 和 Xray、V2Ray 的 TLS 方案）端口被封。
-- 域名和证书可在公开的证书透明度日志里查到，域名本身也可能被封。
+原理简单，伪装自然，被主动探测时回应的就是个正常网站，客户端支持也广。
 
-## 6. Hysteria2：在烂线路上抢速度
+但它离不开自己的域名和有效证书，证书一过期就连不上。域名和证书能在公开的证书透明度日志里查到，域名本身也可能被封。TLS 套 TLS 的特征它同样有：2022 年 10 月，[GFW Report 记录到](https://gfw.report/blog/blocking_of_tls_based_circumvention_tools/en)大量基于 TLS 的代理（包括 Trojan 和 Xray、V2Ray 的 TLS 方案）端口被封。
 
-**原理。** Hysteria2 基于 QUIC（也就是 HTTP/3 的底层），走 UDP。它有三个特点：
+## Hysteria2：在烂线路上抢速度
 
-- **伪装成 HTTP/3 网站**：认证通过 HTTP/3 请求完成。认证失败时，服务器表现得像一个普通的 HTTP/3 网站，也可以反代到一个真实网站。
-- **自定拥塞控制**：传统 TCP 一遇到丢包就主动降速。Hysteria2 允许你填写自己的带宽，按这个速率持续发送（项目称为 Brutal 拥塞控制），在丢包严重的跨境线路上速度提升明显。
-- **可选混淆**：Salamander 混淆可以让数据包不像标准 QUIC，用来应对针对 QUIC 的识别。
+Hysteria2 基于 QUIC（HTTP/3 的底层），走 UDP。它有三个看家本领。
 
-**优点。**
+一是**伪装成 HTTP/3 网站**。认证走的是 HTTP/3 请求，认证失败时服务器就表现得像个普通 HTTP/3 网站，也可以反代到一个真实网站。
 
-- 晚高峰、丢包多的普通线路上，速度往往明显好于 TCP 类协议。
-- 部署简单，支持端口跳跃（在一段端口范围里轮换），降低单个端口被限速的影响。
+二是**自定拥塞控制**。传统 TCP 一碰到丢包就主动降速，Hysteria2 让你填上自己的带宽，按这个速率持续发（项目叫它 Brutal 拥塞控制）。在丢包严重的跨境线路上，提速很明显。
 
-**短板。**
+三是**可选混淆**。Salamander 混淆能让数据包不像标准 QUIC，用来应付针对 QUIC 的识别。
 
-- 国内部分运营商和地区会对大流量 UDP 做限速（QoS），表现为一开始很快，过一会儿就变慢甚至断流。
+所以晚高峰、丢包多的普通线路上，它往往比 TCP 类协议快一截。部署也简单，还支持端口跳跃，在一段端口范围里轮换，降低单个端口被限速的影响。
+
+代价是：
+
+- 国内部分运营商和地区会对大流量 UDP 限速，表现为一开始飞快，过一会儿变慢甚至断流。
 - 公司、学校、酒店的网络经常直接封 UDP。
 - 带宽填得过大，等于在共享线路上抢资源，对 VPS 商和邻居都不友好，也更容易被注意到。
-- 2024 年起 GFW 能检测 QUIC 握手里的域名，Hysteria2 需要配合合适的 SNI 或混淆。
+- 2024 年起 GFW 能检测 QUIC 握手里的域名，得配合合适的 SNI 或混淆。
 
-## 7. TUIC v5：另一种 QUIC 方案
+## TUIC v5：另一种 QUIC 方案
 
-**原理。** TUIC 同样基于 QUIC，主打 0-RTT 握手（连接建立更快）和完整的 UDP 转发能力，拥塞控制使用 BBR 等标准算法，而不是 Hysteria2 那样的固定速率。目前通行的是第 5 版协议。
+TUIC 同样基于 QUIC，主打 0-RTT 握手和完整的 UDP 转发，拥塞控制用 BBR 这类标准算法，而不是 Hysteria2 那样的固定速率。现在通行的是第 5 版。
 
-**优点。** 延迟低，握手快，适合对延迟敏感的场景，比如游戏和语音通话。
+它延迟低、握手快，适合游戏、语音通话这类对延迟敏感的场景。和 Hysteria2 一样，它也受 UDP 限速和封锁影响。原作者的仓库一度停摆，协议目前主要靠 sing-box、mihomo 等项目的实现延续，生态比 Hysteria2 小。
 
-**短板。** 与 Hysteria2 一样受 UDP 限速和封锁的影响。原作者的仓库一度停摆，协议目前主要靠 sing-box、mihomo 等项目的实现延续，生态比 Hysteria2 小。
+## 几个新面孔：AnyTLS、ShadowTLS、NaiveProxy
 
-## 8. 新面孔：AnyTLS、ShadowTLS、NaiveProxy
+用的人少一些，但在机场和自建圈子里越来越常见：
 
-这几个协议用户少一些，但在机场和自建圈子里越来越常见：
+- **AnyTLS**：sing-box 1.12.0 加入，mihomo 也已支持。它在 TLS 隧道里用可配置的填充方案打乱包长，专门缓解 TLS 套 TLS 的特征。
+- **ShadowTLS**：借别人网站的 TLS 握手，给 Shadowsocks 套一层外衣，思路和 Reality 相近。
+- **NaiveProxy**：直接用 Chrome 浏览器的网络代码，服务端搭在 Caddy 上，TLS 指纹和真浏览器一模一样。
 
-- **AnyTLS**：sing-box 1.12.0 加入的协议，mihomo 也已支持。它在 TLS 隧道内用可配置的填充方案打乱包长，专门缓解 TLS 套 TLS 的特征。
-- **ShadowTLS**：借用别人网站的 TLS 握手，给 Shadowsocks 套一层外衣，思路和 Reality 相近。
-- **NaiveProxy**：直接使用 Chrome 浏览器的网络代码，服务端搭在 Caddy 上，TLS 指纹和真浏览器完全一致。
-
-## 9. 不再推荐直连使用的老协议
+## 不再推荐直连使用的老协议
 
 | 协议                      | 原因                                                             |
 | ------------------------- | ---------------------------------------------------------------- |
@@ -169,13 +170,21 @@ VLESS 常和 **XTLS Vision** 流控（配置里写作 `flow: xtls-rprx-vision`�
 | ShadowsocksR（SSR）       | 早已停止维护，混淆方式过时，部分新客户端已不再支持               |
 | 没有 TLS 的 VMess / VLESS | 属于明文或“完全加密”流量，不适合直接暴露在公网上                 |
 
-商业 VPN 的“翻墙难”很大程度上就是这个原因，第 3 篇会细说。
+商业 VPN 在国内“难用”，很大程度上就是这个原因，第 3 篇会细说。
 
-## 10. 怎么选
+## 到底怎么选
 
-**用机场的人：协议由机场决定，你要关心的是线路。** 同一个机场里，标着“中转”“专线”“IPLC/IEPL”的节点一般比“直连”稳定，协议是什么反而次要。选能导入 Clash 订阅、节点更新及时的机场即可。
+**用机场的话，协议是机场定的，你该关心的是线路。** 同一个机场里，标着“中转”“专线”“IPLC/IEPL”的节点一般比“直连”稳，协议是什么反而次要。在 Clash Verge Rev 的代理页里，每个节点下面的小标签就是它的协议：
 
-**自建 VPS 的人：建议“两条腿走路”。**
+<Screenshot
+  src="/images/proxy-series/clash-verge-proxies.webp"
+  alt="Clash Verge Rev 代理组页面，节点选择组里有自动选择、演示-日本-Reality、演示-新加坡-Hysteria2、演示-美国-Trojan、演示-香港-Shadowsocks、演示-韩国-TUIC 和 DIRECT，每个节点下方标有 Vless、Hysteria2、Trojan、Shadowsocks、Tuic 等协议标签"
+  width={940}
+  height={700}
+  caption="Clash Verge Rev 的代理页，节点下方的标签标明协议和是否支持 UDP。右侧的红色 Error 是因为这些演示节点指向文档保留地址，测速必然失败；真实节点这里会显示毫秒数。"
+/>
+
+**自建 VPS 的话，建议两条腿走路。**
 
 <MermaidDiagram
   chart={`flowchart TD
@@ -186,18 +195,16 @@ VLESS 常和 **XTLS Vision** 流控（配置里写作 `flow: xtls-rprx-vision`�
 `}
 />
 
-- **主力**用 VLESS + Reality + Vision，TCP 协议稳定，不需要域名。
-- **备用**用 Hysteria2，在晚高峰或高丢包时切过去。所在网络封 UDP 时，就只用主力。
-- **IP 被封又不想换机器**，可以考虑 VLESS（或 VMess）+ WebSocket/XHTTP + TLS，经由 CDN 中转。代价是延迟变高，并且要遵守 CDN 服务商的使用条款。
+主力用 VLESS + Reality + Vision，走 TCP，稳，还不要域名。备用放一个 Hysteria2，晚高峰或丢包严重时切过去；所在网络封 UDP，就只用主力。IP 被封又不想换机器，可以考虑 VLESS（或 VMess）+ WebSocket/XHTTP + TLS 经 CDN 中转，代价是延迟变高，而且要遵守 CDN 服务商的使用条款。
 
-**无论选哪个，都记住两点：**
+不管选哪个，有两件事别忘：
 
-1. 协议只决定“像不像”，决定稳定性的还有线路质量、IP 是否干净、用的人多不多。
-2. 及时更新客户端和服务端。很多“突然不能用”的问题，是旧版本的特征被识别了，新版本已经修好。
+1. 协议只决定“像不像”。稳不稳定，还要看线路质量、IP 干不干净、同一节点上的人多不多。
+2. 客户端和服务端都要及时更新。很多“突然不能用”，是旧版本的特征被识别了，新版本早就修好了。
 
 ## 客户端支持情况
 
-本系列介绍的四个客户端，对上面这些协议的支持大致如下：
+本系列讲的四个客户端，对上面这些协议的支持大致如下：
 
 | 客户端          | 使用的核心                | Shadowsocks / VMess / VLESS / Trojan | Reality | Hysteria2 / TUIC / AnyTLS 等   |
 | --------------- | ------------------------- | ------------------------------------ | ------- | ------------------------------ |
@@ -206,4 +213,4 @@ VLESS 常和 **XTLS Vision** 流控（配置里写作 `flow: xtls-rprx-vision`�
 | v2rayNG         | Xray                      | 支持                                 | 支持    | 部分支持，以当前版本说明为准   |
 | sing-box        | sing-box                  | 支持                                 | 支持    | 支持                           |
 
-具体怎么把订阅和节点导入这些客户端，见第 4 篇 [四个客户端的导入教程](/articles/client-subscription-guide/)。在那之前，建议先读第 3 篇 [VPN、机场还是自建 VPS](/articles/vpn-airport-vps-compared/)，了解该选哪种服务，以及其中的安全和法律风险。
+具体怎么把订阅和节点导进这些客户端，看第 4 篇 [四个客户端的导入教程](/articles/client-subscription-guide/)。在那之前，建议先读第 3 篇 [VPN、机场还是自建 VPS](/articles/vpn-airport-vps-compared/)，弄清该选哪种服务，以及其中的安全和法律风险。
