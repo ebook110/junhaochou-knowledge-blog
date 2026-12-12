@@ -3,46 +3,130 @@ title: Clash、sing-box 与订阅格式：从客户端视角理解配置
 description: 比较常见网络客户端的配置表达方式、迁移检查点与合规使用边界。
 slug: network-client-formats
 pubDate: 2026-07-23
-updatedDate: 2026-07-26
+updatedDate: 2026-12-12
 topic: software
 tags: [网络, Clash, sing-box, 配置]
 prerequisites: [了解 JSON 和 YAML 的基本结构]
-environment: [本地客户端, YAML, JSON]
+environment: [mihomo 1.19, sing-box 1.14, YAML, JSON]
 toc: true
-lastVerified: 2026-07-26
-disclaimer: 网络工具应仅用于合法、授权和符合所在地区及服务条款的网络访问。
-related: [linux-service-checklist]
+lastVerified: 2026-12-12
+disclaimer: 本文只讨论客户端配置文件的格式，不提供节点或服务，也不构成法律意见。在中国大陆，未经许可使用跨境联网信道受行政法规约束，请先了解所在地法律、单位网络政策和服务条款，只导入你有权使用的配置。
+related: [client-subscription-guide, vpn-airport-vps-compared, linux-service-checklist]
 ---
 
-> **边界说明**：配置格式是技术表达，不改变网络活动本身的合规要求。只导入可信来源提供、且你有权使用的配置。
+import Screenshot from "../../components/Screenshot.astro";
 
-## 先区分“配置模型”而不是品牌
+同一个节点，Clash Verge Rev 里是一段 YAML，sing-box 里是一段 JSON，v2rayN 里又是一行 `vless://` 开头的链接。很多人迁移客户端时的第一反应是“找个转换网站一键转”，转完导不进去，又不知道错在哪儿。
 
-Clash 生态常见 YAML 配置，侧重代理组、规则与策略组合；sing-box 更常以 JSON 表达入站、出站和路由。两者都可描述网络连接，但字段名称、默认行为和扩展能力不应直接互相复制。
+这篇换个角度：不讲某个客户端怎么点，而是把配置文件本身摊开看，弄明白它们各自在描述什么。看懂了结构，报错信息基本就能读懂了。
 
-```yaml title="YAML 结构示意"
-proxies: []
+使用之前，请先读一下 [VPN、机场还是自建 VPS](/articles/vpn-airport-vps-compared/) 里的法律风险一节。具体的客户端操作，见 [四个客户端的导入教程](/articles/client-subscription-guide/)。
+
+## 先分清“配置模型”，别管品牌
+
+Clash 系（现在主流是 mihomo 核心，Clash Verge Rev 用的就是它）的配置是 YAML，核心概念是三样：**代理**（proxies）、**代理组**（proxy-groups）和**规则**（rules）。规则决定一个连接交给哪个组，组再决定用哪个节点。
+
+sing-box 的配置是 JSON，核心概念是**入站**（inbounds）、**出站**（outbounds）和**路由**（route）。节点就是一个出站，路由规则决定连接走哪个出站。
+
+两边都能描述“这个连接从哪个节点出去”，但字段名、默认行为和扩展能力都不一样，**不能直接互相复制**。
+
+下面是同一个演示节点的两种写法。节点地址是文档专用的保留 IP，用户 ID 和公钥是临时随机生成的，连不上任何服务器。
+
+```yaml title="clash-min.yaml（mihomo）"
+mixed-port: 7897
+mode: rule
+proxies:
+  - name: 演示-日本-Reality
+    type: vless
+    server: 203.0.113.10
+    port: 443
+    uuid: a8a6d7fa-6b55-43fb-b5d2-a295c98ece95
+    network: tcp
+    tls: true
+    flow: xtls-rprx-vision
+    servername: www.example.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: OPW68hjadAtcwOZ4ibqycQtDVR6S-eXhXKKYHpLmbH8
+      short-id: 6ba85179
 proxy-groups:
-  - name: 自动选择
-    type: url-test
+  - name: 节点选择
+    type: select
+    proxies: [演示-日本-Reality, DIRECT]
 rules:
-  - MATCH,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,节点选择
 ```
 
-```json title="JSON 结构示意"
+```json title="sing-box-min.json（sing-box）"
 {
-  "outbounds": [],
-  "route": { "rules": [] }
+  "outbounds": [
+    {
+      "type": "vless",
+      "tag": "演示-日本-Reality",
+      "server": "203.0.113.10",
+      "server_port": 443,
+      "uuid": "a8a6d7fa-6b55-43fb-b5d2-a295c98ece95",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.example.com",
+        "utls": { "enabled": true, "fingerprint": "chrome" },
+        "reality": {
+          "enabled": true,
+          "public_key": "OPW68hjadAtcwOZ4ibqycQtDVR6S-eXhXKKYHpLmbH8",
+          "short_id": "6ba85179"
+        }
+      }
+    },
+    { "type": "direct", "tag": "direct" }
+  ],
+  "route": {
+    "rules": [{ "ip_is_private": true, "outbound": "direct" }],
+    "final": "演示-日本-Reality"
+  }
 }
 ```
 
+对照着看，同一个意思，名字全不一样：端口在 mihomo 里叫 `port`，在 sing-box 里叫 `server_port`；SNI 一个叫 `servername`，一个叫 `server_name`；浏览器指纹一个是 `client-fingerprint`，一个藏在 `tls.utls.fingerprint` 里。凭印象手改，十有八九会错。
+
+## 迁移前先做语法校验
+
+好消息是，两个核心都自带“只检查、不运行”的命令。迁移或手改配置之后，先拿它们过一遍：
+
+```bash title="校验配置文件"
+mihomo -t -d .mihomo -f clash-min.yaml
+sing-box check -c sing-box-min.json
+```
+
+<Screenshot
+  src="/images/network-client-formats/config-check.webp"
+  alt="终端截图：mihomo -t 校验 clash-min.yaml 输出 configuration file test is successful；sing-box check 校验 sing-box-min.json 通过并输出 sing-box: OK；校验 sing-box-wrong.json 时报 FATAL decode config: outbounds[0].port: json: unknown field port"
+  width={964}
+  height={242}
+  caption="用上面两份文件实际校验的结果（mihomo v1.19.33、sing-box v1.14.9）。第三条是故意把 server_port 写成 port 的错误版本。"
+/>
+
+第三条就是最典型的迁移错误：从 Clash 配置里抄了 `port` 过去，sing-box 不认识这个字段，直接告诉你是 `outbounds[0].port` 出了问题。报错信息其实写得很清楚，关键是要去看。
+
+截图里的 `mihomo` 就是 Clash Verge Rev 自带的核心，在安装目录里叫 `verge-mihomo`；`-d` 指定一个工作目录，校验时用到的 GeoIP 数据会放在那里。sing-box 的命令行版本在它的 GitHub 发布页下载。
+
 ## 迁移时的四项检查
 
-1. 阅读目标客户端对应版本的官方 schema，不依赖旧教程猜字段。
-2. 检查 DNS、规则顺序和默认出站，避免意外的解析或路由结果。
-3. 使用不含个人令牌的最小示例先做语法校验。
-4. 保留旧配置备份，并记录变更前后的可观测结果，例如解析、连通性和延迟。
+1. **看目标客户端对应版本的官方文档**。字段会随版本改名或废弃，别照着旧教程猜。
+2. **检查 DNS、规则顺序和默认出站**。规则从上往下匹配，最后一条兜底（mihomo 的 `MATCH`、sing-box 的 `final`）决定了“没匹配上的流量去哪儿”。
+3. **先用不含个人信息的最小示例做语法校验**，就像上面那样。通过了再把真实节点填进去。
+4. **保留旧配置的备份**，记下改动前后的表现：能不能解析域名、能不能连通、延迟多少。出了问题才有对比的基准。
 
-## 出现问题先看什么
+## 出了问题先看哪儿
 
-把“订阅不可用”拆为 URL 访问、格式解析、节点授权和规则命中四个层面。客户端日志通常能指出是 YAML/JSON 解析失败还是 TLS、DNS 或网络连接异常。不要为排查而关闭所有证书校验或导入未知脚本。
+“订阅用不了”可以拆成四层，从外往里排查：
+
+| 层次     | 典型现象                      | 先看什么                                 |
+| -------- | ----------------------------- | ---------------------------------------- |
+| 链接访问 | 更新订阅超时、返回 403 或 404 | 链接本身能不能在浏览器里打开             |
+| 格式解析 | 导入时报“解析失败”“格式错误”  | 订阅格式和客户端对不对得上，校验命令     |
+| 节点授权 | 能导入但所有节点都连不上      | 服务是否到期，客户端日志里的认证错误     |
+| 规则命中 | 有的网站能开，有的网站打不开  | 客户端的连接页，看这个域名命中了哪条规则 |
+
+客户端日志通常能直接指出是 YAML/JSON 解析失败，还是 TLS、DNS、网络连接出了问题。排查的时候，别为了省事关掉证书校验，也别导入来路不明的脚本或“增强配置”。

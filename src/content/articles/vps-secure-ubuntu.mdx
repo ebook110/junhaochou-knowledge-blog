@@ -3,7 +3,7 @@ title: 从零部署一台安全的 Ubuntu VPS
 description: 用最小暴露面完成 Ubuntu VPS 的账户、更新、SSH、UFW 与可验证部署基线。
 slug: vps-secure-ubuntu
 pubDate: 2026-07-18
-updatedDate: 2026-12-11
+updatedDate: 2026-12-12
 topic: server
 tags: [Ubuntu, VPS, SSH, 安全基线]
 series: VPS 建站基础
@@ -11,45 +11,56 @@ seriesOrder: 1
 prerequisites: [可登录的 Ubuntu 24.04 VPS, 已备案或可用域名不是本教程的前置条件]
 environment: [Ubuntu 24.04 LTS, OpenSSH, UFW]
 toc: true
-lastVerified: 2026-07-22
+lastVerified: 2026-12-12
 disclaimer: 本文仅覆盖本人拥有或获得授权的服务器的常规加固与运维操作。
-related: [docker-sub2api]
+related: [docker-sub2api, uptime-kuma-monitoring]
 ---
 
-> **风险提示**：先保持一个已登录的终端窗口，再测试新的 SSH 会话。未验证前不要关闭原连接，否则错误的防火墙规则可能使你失去访问权限。
+import Screenshot from "../../components/Screenshot.astro";
 
-## 目标与边界
+> **动手前先记住一条**：改 SSH 和防火墙的时候，始终保留一个已经登录的终端窗口，用**另一个**窗口去测试新设置。没验证成功之前别关原来那个连接，不然一条写错的规则就能把你自己锁在门外。
 
-一台刚创建的 VPS 默认可用，但不等于可长期维护。这里的目标不是堆叠安全软件，而是建立一个可回滚、可检查的最小基线：专用管理员账户、系统更新、密钥登录和明确的入站规则。不要把服务器密码、私钥或供应商令牌写进 Git。
+新买的 VPS 开机就能用，但“能用”和“能放心地长期用”是两回事。它一上线就会被全网的扫描器盯上，SSH 端口每天被尝试登录成百上千次是常态。
 
-## 1. 建立受限管理员
+这篇不打算堆一堆安全软件，只做四件事，搭一个可检查、可回滚的最小基线：
 
-使用新账户处理日常运维，避免长期直接使用 root。把公钥放在本地可信终端生成，不要把私钥复制到服务器。
+1. 建一个专用的管理员账户，日常不用 root。
+2. 更新系统。
+3. SSH 只允许密钥登录。
+4. 防火墙只放行必要的端口。
 
-```bash title="创建管理员账户"
+文中的终端截图，是 2026 年 12 月在一台 Ubuntu 24.04 演示机上实际跑出来的（OpenSSH 9.6、UFW 0.36）。服务器密码、私钥、供应商令牌这些东西，任何时候都别写进 Git。
+
+## 建一个管理员账户
+
+日常运维用一个新账户，别长期直接用 root。密钥在你自己电脑上生成，私钥留在本地，服务器上只放公钥。
+
+```bash title="创建管理员账户（以 root 身份执行）"
 adduser deployer
 usermod -aG sudo deployer
 install -d -m 700 -o deployer -g deployer /home/deployer/.ssh
 ```
 
-随后将自己的**公钥**写入 `/home/deployer/.ssh/authorized_keys`，设置权限为 `600`。从第二个终端验证 `ssh deployer@服务器地址` 能成功登录后，才继续下一步。
+然后把你的**公钥**写进 `/home/deployer/.ssh/authorized_keys`，权限设成 `600`。接下来最关键：开第二个终端，确认 `ssh deployer@服务器地址` 能登录成功，再往下走。
 
-## 2. 更新与 SSH 最小配置
+## 更新系统，备份 SSH 配置
 
-安全更新应当是可观察的常规维护，而不是一次性动作。修改 SSH 配置前先备份，重载服务前用语法检查确认。
+更新是日常维护，不是装机时做一次就完事。改 SSH 配置之前先整体备份一份，出了问题能原样恢复。
 
 ```bash title="更新系统并备份 SSH 配置"
 sudo apt update && sudo apt upgrade -y
 sudo cp -a /etc/ssh /etc/ssh.bak-$(date +%F)
 ```
 
-建议明确关闭 root 远程登录与密码认证，并保留公钥认证。不同网络环境的 SSH 端口策略不同；更换端口不是访问控制的替代品。
+目标是关掉 root 远程登录和密码登录，只保留公钥登录。顺便说一句，改 SSH 端口不能代替访问控制，它最多让日志清静一点。
 
-### 改了主配置却没生效？检查 sshd_config.d
+### 改了主配置却没生效？问题多半在 sshd_config.d
 
-Ubuntu 24.04 的 `/etc/ssh/sshd_config` 在文件开头就用 `Include` 引入了 `/etc/ssh/sshd_config.d/*.conf`，而 OpenSSH 对同一个选项**只采用第一次读到的值**。很多云镜像和 ISO 安装都会由 cloud-init 写入 `50-cloud-init.conf`，内容往往只有一行 `PasswordAuthentication yes`。这时你在主文件里写的 `no` 会被它抢先，密码登录仍然开着。
+这是 Ubuntu 24.04 上最容易踩的坑。
 
-更稳妥的做法是把加固项写进一个排序靠前的独立文件，不改动主文件和厂商文件：
+`/etc/ssh/sshd_config` 文件开头有一行 `Include`，会先读取 `/etc/ssh/sshd_config.d/*.conf`。而 OpenSSH 对同一个选项**只认第一次读到的值**。很多云镜像会由 cloud-init 写一个 `50-cloud-init.conf`，内容往往只有一行 `PasswordAuthentication yes`。于是你在主文件里写的 `no` 被它抢了先，密码登录照样开着，你还以为已经关了。
+
+稳妥的办法是：主文件和厂商文件都不动，自己写一个排序靠前的独立文件。
 
 ```bash title="用独立配置文件加固 SSH"
 ls /etc/ssh/sshd_config.d/
@@ -63,13 +74,28 @@ sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|pubkeyauthenti
 sudo systemctl reload ssh
 ```
 
-`sshd -T` 打印的是最终生效的配置，以它为准，不以你编辑过的文件为准。`00-` 前缀让这个文件排在 `50-cloud-init.conf` 之前被读取。之后若 cloud-init 重新生成自己的文件，你的设置也不会被覆盖。
+实际跑一遍是这样的。演示机上先放了一个和云镜像一样的 `50-cloud-init.conf`，你可以对比加固前后 `sshd -T` 的输出：
 
-如果确实要改 SSH 端口，注意 Ubuntu 24.04 默认由 `ssh.socket` 监听端口，只重启 `ssh` 服务不会让新端口生效。改完后需要执行 `sudo systemctl daemon-reload` 和 `sudo systemctl restart ssh.socket`，并且**先**在 UFW 放行新端口、用第二个终端测试成功，再关闭旧端口。
+<Screenshot
+  src="/images/vps-secure-ubuntu/sshd-hardening.webp"
+  alt="终端截图：加固前 sshd -T 显示 permitrootlogin without-password、passwordauthentication yes；写入 00-hardening.conf 后再次运行 sshd -T，变成 permitrootlogin no、passwordauthentication no，最后 ls 显示 00-hardening.conf 和 50-cloud-init.conf 两个文件"
+  width={884}
+  height={346}
+  caption="同一台演示机，加固前后 sshd -T 的对比。passwordauthentication 从 yes 变成了 no，而 50-cloud-init.conf 一个字没改。"
+/>
 
-## 3. 仅允许必要入站流量
+注意两点：
 
-先允许当前 SSH 端口，再启用 UFW。若之后运行网站，公开 80/443；容器应用端口只绑定本机回环地址。
+- **以 `sshd -T` 为准**。它打印的是最终生效的配置，而不是你编辑过的某个文件。改完一定要用它确认。
+- **`00-` 前缀是关键**。文件按名字排序读取，`00-hardening.conf` 排在 `50-cloud-init.conf` 前面，所以你的设置先生效。以后 cloud-init 重新生成它自己的文件，也覆盖不了你。
+
+做完以后，**别关当前窗口**，另开一个终端用密钥登录试一次，再试一次密码登录确认被拒绝。
+
+如果你确实要改 SSH 端口，还有一个 24.04 特有的细节：默认由 `ssh.socket` 负责监听端口，只重启 `ssh` 服务不会让新端口生效。改完要执行 `sudo systemctl daemon-reload` 和 `sudo systemctl restart ssh.socket`。顺序也要对：**先**在 UFW 放行新端口，用第二个终端测试成功，**再**关闭旧端口。
+
+## 防火墙只放行必要的端口
+
+先放行 SSH，再启用 UFW，顺序反了就会把自己关在外面。之后如果要跑网站，就再开 80 和 443；容器里的应用端口只绑定 `127.0.0.1`，由 Nginx 对外。
 
 ```bash title="UFW 最小入站规则"
 sudo ufw default deny incoming
@@ -81,6 +107,24 @@ sudo ufw enable
 sudo ufw status numbered
 ```
 
-## 验证与维护
+<Screenshot
+  src="/images/vps-secure-ubuntu/ufw-baseline.webp"
+  alt="终端截图：依次执行 ufw default deny incoming、default allow outgoing、allow OpenSSH、allow 80/tcp、allow 443/tcp、ufw enable，最后 ufw status numbered 显示 Status: active，三条规则 OpenSSH、80/tcp、443/tcp 均为 ALLOW IN Anywhere"
+  width={804}
+  height={412}
+  caption="在演示机上执行上面的命令。真实 VPS 通过 SSH 登录时，ufw enable 会先问一句 Proceed with operation (y|n)?，确认已放行 SSH 再输入 y；演示机不是通过 SSH 登录的，所以没有这一问。开了 IPv6 的机器还会多出几条带 (v6) 的规则。"
+/>
 
-记录创建时间、系统版本、开放端口和最近更新日期。每月执行一次更新并查看 `journalctl -p warning..alert -b`；有异常时先阅读日志，再做变更。备份应存放在与主机故障域不同的位置，并定期做恢复演练。
+最后看一眼 `ufw status numbered`：只有你想开的那几个端口，其他一律拒绝。
+
+## 验证与日常维护
+
+基线搭完，记一份简单的档案：创建时间、系统版本、开放了哪些端口、最近一次更新是哪天。
+
+之后每个月做一次例行检查：
+
+- 更新系统，然后用 `journalctl -p warning..alert -b` 看看本次启动以来有没有警告。
+- 有异常先读日志，再动配置。排查方法可以参考 [Linux 服务故障排查清单](/articles/linux-service-checklist/)。
+- 备份放在和这台机器不同的地方，并且定期真的恢复一次试试。没演练过的备份，等于没有备份。
+
+想知道服务什么时候挂了，可以接着装一个 [Uptime Kuma](/articles/uptime-kuma-monitoring/)。

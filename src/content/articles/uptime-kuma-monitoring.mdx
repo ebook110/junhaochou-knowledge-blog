@@ -3,6 +3,7 @@ title: 用 Uptime Kuma 给自己的服务装上监控：Docker 部署、反向�
 description: 开源监控工具 Uptime Kuma 的 Docker 部署方法：只绑定本机端口、通过 Nginx 提供 HTTPS、设置监控项和通知，并做好备份与升级。
 slug: uptime-kuma-monitoring
 pubDate: 2026-12-11
+updatedDate: 2026-12-12
 topic: opensource
 tags: [Uptime Kuma, Docker, 监控, 自托管]
 series: VPS 建站基础
@@ -14,17 +15,31 @@ disclaimer: 只监控你自己拥有或获得授权的服务；高频探测第�
 related: [vps-secure-ubuntu, docker-sub2api, linux-service-checklist]
 ---
 
-> **一句话介绍**：[Uptime Kuma](https://github.com/louislam/uptime-kuma) 是一个开源、自托管的可用性监控工具。它定时检查你的网站、端口或容器，挂了就通过 Telegram、邮件等渠道提醒你，还能生成一个公开的状态页。
+import Screenshot from "../../components/Screenshot.astro";
+
+网站挂了，最尴尬的不是挂了本身，而是你不知道。往往是朋友或读者过来问一句“你的网站怎么打不开了”，你才后知后觉地去查。
+
+[Uptime Kuma](https://github.com/louislam/uptime-kuma) 就是来解决这件事的。它是一个开源、自托管的可用性监控工具：定时去检查你的网站、端口或容器，挂了就通过 Telegram、邮件等渠道提醒你，还能顺手生成一个公开的状态页。装好以后大概是这个样子：
+
+<Screenshot
+  src="/images/uptime-kuma/dashboard.webp"
+  alt="Uptime Kuma 仪表盘：左侧列出四个演示监控项，三个 100% 正常、一个 0% 故障；右侧状态速览显示正常 3、故障 1，下方事件列表记录了旧站点 getaddrinfo ENOTFOUND 的故障"
+  width={1280}
+  height={820}
+  caption="Uptime Kuma 2.5.13 的仪表盘。四个监控项都是本地演示用的容器，其中“旧站点”故意指向一个不存在的地址，用来展示故障时的样子。"
+/>
+
+左边每一条小竖线是一次检查，绿的正常、红的故障。右边列出最近的重要事件，什么时候挂的、报的什么错，一目了然。
 
 ## 为什么值得装一个
 
-服务挂掉往往不是你自己先发现的，而是朋友或读者来问“你的网站怎么打不开了”。一个监控工具能把“被动发现”变成“主动通知”，并留下可用率和响应时间的历史记录，排查时有据可查。
+一是把“被动发现”变成“主动通知”。二是留下可用率和响应时间的历史，出了问题排查时有据可查，不用凭印象说“好像昨晚就有点慢”。
 
-Uptime Kuma 的优点是部署简单：一个容器、一个数据目录，网页里点几下就能加监控。它不追求替代 Prometheus 那样的指标体系，适合个人和小团队。
+Uptime Kuma 的好处是部署简单：一个容器、一个数据目录，网页里点几下就能加监控。它不打算取代 Prometheus 那种完整的指标体系，个人和小团队用正合适。
 
-## 1. 用 Docker Compose 部署
+## 用 Docker Compose 部署
 
-新建一个目录专门放它，数据目录和配置文件放在一起，备份时打包整个目录即可。
+新建一个目录专门放它，配置文件和数据目录放在一起，以后备份时把整个目录打包就行。
 
 ```yaml title="/opt/uptime-kuma/compose.yaml"
 services:
@@ -37,11 +52,13 @@ services:
       - "127.0.0.1:3001:3001"
 ```
 
-几个要点：
+这几行里有三处值得多看一眼：
 
-- 镜像用 `2` 这个大版本标签，官方已不推荐 `latest`。如果你需要更严格地控制版本，可以固定到具体的小版本号。
-- 端口只绑定 `127.0.0.1`，外网访问统一走下一步的 Nginx 和 HTTPS，不要直接把 3001 端口暴露到公网。
-- 数据目录 `./data` 里是 SQLite 数据库。官方文档提醒**不要把它放在 NFS 等网络文件系统上**，否则可能损坏数据库。
+- **镜像标签用 `2`**，也就是 2.x 大版本，官方已经不推荐 `latest`。想更严格地控制版本，可以固定到具体的小版本号。
+- **端口只绑定 `127.0.0.1`**。外网访问统一走下一步的 Nginx 和 HTTPS，别把 3001 直接暴露到公网。
+- **数据目录 `./data` 里是 SQLite 数据库**。官方文档特别提醒，不要把它放在 NFS 这类网络文件系统上，否则数据库可能损坏。
+
+然后启动，检查一下：
 
 ```bash title="启动并检查"
 cd /opt/uptime-kuma
@@ -52,11 +69,25 @@ docker compose logs --tail=50 uptime-kuma
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/
 ```
 
-最后一条命令返回 `200` 或 `302` 都说明服务已经起来了。
+<Screenshot
+  src="/images/uptime-kuma/compose-up.webp"
+  alt="终端输出：docker compose up -d 创建网络并启动容器，docker compose ps 显示 uptime-kuma 容器状态 Up 20 seconds (healthy)，端口只绑定在 127.0.0.1 的 3001，curl 返回 302"
+  width={1284}
+  height={191}
+  caption="用上面的 compose.yaml 实际跑一遍的输出。容器刚启动要初始化十几秒，所以中间等了 20 秒再检查。"
+/>
 
-## 2. 用 Nginx 提供 HTTPS 入口
+看 `docker compose ps` 的两个地方：状态是 `healthy`，端口是 `127.0.0.1:3001->3001/tcp`（前面是 127.0.0.1，说明只有本机能访问）。最后一条 `curl` 返回 `200` 或 `302` 都说明服务起来了，302 是因为它要把你跳转到初始化页面。
 
-Uptime Kuma 的网页通过 WebSocket 实时刷新，反向代理时**必须转发 Upgrade 头**，否则页面能打开，但会一直显示连接中。
+## 第一次打开：选数据库、建管理员
+
+2.x 版本第一次打开时，会先问你用哪种数据库。个人用直接选 **SQLite**，不用另外装数据库；监控项很多、或者已经有现成的 MariaDB 时才考虑另外两个选项。
+
+下一步是创建管理员账户。密码用密码管理器生成一个，别和其他服务共用，这个后台能看到你所有服务的地址。
+
+## 用 Nginx 提供 HTTPS 入口
+
+Uptime Kuma 的网页靠 WebSocket 实时刷新，反向代理时**一定要转发 Upgrade 头**。漏了这一步，页面能打开，但会一直卡在“连接中”。
 
 ```nginx title="/etc/nginx/sites-available/status.example.com"
 server {
@@ -84,36 +115,68 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-`status.example.com` 换成你自己的子域名。打开网页后，第一件事是创建管理员账户，密码用密码管理器生成，不要和其他服务共用。
+`status.example.com` 换成你自己的子域名。`nginx -t` 报错了也别慌，[Linux 服务故障排查清单](/articles/linux-service-checklist/) 里有一个配置写错导致 Nginx 起不来的完整例子。
 
-## 3. 添加监控项
+## 添加监控项
 
-在网页里点“添加监控项”，常用的几种类型：
+点左上角的“添加监控项”，表单是这样的：
+
+<Screenshot
+  src="/images/uptime-kuma/add-keyword-monitor.webp"
+  alt="Uptime Kuma 添加监控项页面，监控类型选 HTTP(s) - 关键字，显示名称为首页关键字（演示），URL 为 http://demo-web/，关键字填 Welcome to nginx，心跳间隔 20，重试次数 1"
+  width={1280}
+  height={860}
+  caption="添加一个“关键字”类型的监控。演示里为了快点攒出数据，心跳间隔设成了 20 秒，正式用 60 秒就够。"
+/>
+
+监控类型有三十多种，常用的就这几个：
 
 | 类型           | 适合监控什么                 | 建议                                   |
 | -------------- | ---------------------------- | -------------------------------------- |
 | HTTP(s)        | 网站首页、健康检查接口       | 优先用专门的 `/healthz` 之类的轻量路径 |
 | HTTP(s) 关键字 | 页面能打开但内容出错的情况   | 关键字选页面上稳定出现的一段文字       |
-| TCP 端口       | 数据库、SSH 等非 HTTP 服务   | 只监控你自己的主机                     |
+| TCP Port       | 数据库、SSH 等非 HTTP 服务   | 只监控你自己的主机                     |
 | Docker 容器    | 同一台机器上的容器是否在运行 | 需要挂载 Docker socket，见下文的取舍   |
 
-检测间隔一般 60 秒就够了。间隔太短不会让你更早修好问题，反而会制造噪声。建议把“重试次数”设为 1–2 次，避免一次网络抖动就发告警。
+“关键字”类型值得单独说一句。有时候网站返回了 200，但页面其实是一片空白或者报错页，普通 HTTP 监控会以为一切正常。加个关键字，要求页面上必须出现某段固定文字，就能把这种情况也抓出来。
 
-> **关于 Docker 容器监控**：它需要把 `/var/run/docker.sock` 挂进 Uptime Kuma 容器，这等于把整台主机的 Docker 控制权交给它。如果只是想知道服务是否可用，用 HTTP 或 TCP 监控就够了，不必为此扩大权限。
+**间隔和重试**：检测间隔一般 60 秒就够了。间隔再短也不会让你更早修好问题，反而制造噪声。“重试次数”建议设 1 到 2 次，免得一次网络抖动就发告警。
 
-## 4. 设置通知
+**关于 Docker 容器监控**：它要求把 `/var/run/docker.sock` 挂进 Uptime Kuma 容器，这等于把整台主机的 Docker 控制权交给它。如果只是想知道服务能不能用，HTTP 或 TCP 监控就够了，没必要为此扩大权限。
 
-在“设置 → 通知”里添加通知渠道，Uptime Kuma 支持几十种，个人用户常用 Telegram 机器人或邮件（SMTP）。添加后先点“测试”，确认真的能收到，再把通知绑定到各个监控项上。
+点进任意一个监控项，能看到它的历史：
 
-机器人令牌、SMTP 密码只保存在 Uptime Kuma 自己的设置里，不要写进任何 Git 仓库或截图。
+<Screenshot
+  src="/images/uptime-kuma/monitor-detail.webp"
+  alt="Uptime Kuma 监控项详情页：博客首页（演示），状态正常，显示当前响应 2ms、24 小时平均响应 3.72ms、24 小时/30 天/1 年在线时间均为 100%，下方是响应时间曲线"
+  width={1280}
+  height={580}
+  caption="单个监控项的详情页：当前响应时间、平均响应时间和不同时段的在线率。演示站点在本机，所以响应只有几毫秒。"
+/>
 
-## 5. 状态页（可选）
+## 设置通知
 
-“状态页”功能可以生成一个公开页面，展示各项服务的运行情况。公开前想一想：状态页会暴露你在运行哪些服务、用什么域名。个人项目可以只给自己看，没必要公开。
+光有监控不提醒，等于没装。在“设置 → 通知”里点“设置通知”，Uptime Kuma 支持几十种渠道，个人用户常用 Telegram 机器人或者邮件（SMTP）。以 Telegram 为例：
 
-## 6. 备份与升级
+<Screenshot
+  src="/images/uptime-kuma/telegram-notification.webp"
+  alt="Uptime Kuma 设置通知对话框，通知类型选 Telegram，下方有显示名称、机器人令牌、Chat ID、可选的话题 ID 和服务器 Url 等字段，机器人令牌和 Chat ID 为空"
+  width={500}
+  height={792}
+  caption="Telegram 通知的设置框。机器人令牌找 @BotFather 创建，Chat ID 可以按框里的提示查到。截图里两项都是空的。"
+/>
 
-**备份**：停掉容器后打包整个目录，复制到另一台机器或对象存储上。
+填好以后先点底部的“测试”，确认手机真的收到了，再把这个通知绑定到各个监控项上。
+
+机器人令牌、SMTP 密码这些只存在 Uptime Kuma 自己的设置里，别写进任何 Git 仓库，截图分享时也要遮住。
+
+## 状态页（可选）
+
+“状态页”可以生成一个公开页面，展示各项服务的运行情况。公开之前想一想：状态页会暴露你在跑哪些服务、用的什么域名。个人项目自己看看就行，不一定要公开。
+
+## 备份与升级
+
+**备份**：停掉容器，打包整个目录，复制到另一台机器或对象存储上。
 
 ```bash title="冷备份"
 cd /opt/uptime-kuma
@@ -122,7 +185,7 @@ sudo tar czf ~/uptime-kuma-$(date +%F).tar.gz data compose.yaml
 docker compose start
 ```
 
-**升级**：先备份，再拉取新镜像并重建容器，然后查看日志确认迁移完成。
+**升级**：先备份，再拉新镜像、重建容器，然后看日志确认迁移完成。
 
 ```bash title="升级"
 docker compose pull
@@ -130,8 +193,8 @@ docker compose up -d --force-recreate
 docker compose logs --tail=100 -f uptime-kuma
 ```
 
-如果你还在用 1.x 版本，从 1.x 升级到 2.x 会做一次数据库迁移，数据多时可能要几分钟甚至更久。务必先备份，迁移过程中不要中断容器，并以[官方迁移说明](https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2)为准。
+如果你还在用 1.x，升级到 2.x 会做一次数据库迁移，数据多的话可能要几分钟甚至更久。一定先备份，迁移过程中别中断容器，具体以 [官方迁移说明](https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2) 为准。
 
 ## 小结
 
-一个容器、一个数据目录、一个反向代理，就能让你在服务出问题时第一时间知道。下一步可以结合《[Linux 服务故障排查清单](/articles/linux-service-checklist/)》，收到告警后按清单一层层排查。
+一个容器、一个数据目录、一个反向代理，就能让你在服务出问题时第一时间知道。收到告警以后怎么查，可以接着看 [Linux 服务故障排查清单](/articles/linux-service-checklist/)。

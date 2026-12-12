@@ -3,7 +3,7 @@ title: Linux 服务故障排查清单：从现象到根因
 description: 用分层检查法定位 Linux 服务不可用问题，先收集证据，再做最小、可回滚的改动。
 slug: linux-service-checklist
 pubDate: 2026-07-26
-updatedDate: 2026-07-29
+updatedDate: 2026-12-12
 topic: server
 tags: [Linux, systemd, 日志, 故障排查]
 series: Linux 运维清单
@@ -11,17 +11,25 @@ seriesOrder: 1
 prerequisites: [可通过 SSH 或本地终端访问服务器]
 environment: [Ubuntu 24.04 LTS, systemd, journalctl]
 toc: true
-lastVerified: 2026-07-29
-related: [vps-secure-ubuntu, docker-sub2api]
+lastVerified: 2026-12-12
+related: [vps-secure-ubuntu, docker-sub2api, uptime-kuma-monitoring]
 ---
 
-> **排查原则**：先记录症状和时间点，再改变配置。随机重启、清空日志或删除数据目录会破坏证据，也会让回滚更困难。
+import Screenshot from "../../components/Screenshot.astro";
 
-## 1. 定义“不可用”
+> **排查原则**：先记下症状和时间点，再动配置。随手重启、清空日志、删数据目录，都会把证据毁掉，也让回滚变得更难。
 
-确认是进程没启动、端口没监听、反向代理失败、DNS 未生效，还是上游依赖异常。用同一时间点的用户症状、监控结果和日志关联，而不是只凭浏览器报错判断。
+服务挂了的那一刻，人最想做的事是“先重启试试”。有时候真能好，但你也就永远不知道它为什么挂，下次还会再来。
 
-```bash title="systemd 与端口检查"
+这篇给一个从下往上、一层层排查的顺序，再配一个完整的实际例子：改了 Nginx 配置以后网站打不开了，怎么一步步找到原因。例子是在一台 Ubuntu 24.04 演示机上真实复现的（Nginx 1.24），截图都是当时的终端输出。
+
+## 先搞清楚“不可用”是哪一种
+
+“网站打不开”可能是很多种情况：进程根本没起来、起来了但端口没监听、反向代理转发失败、DNS 还没生效、上游依赖挂了……浏览器只会告诉你“打不开”，不会告诉你是哪一层坏了。
+
+所以第一步是收集证据，把同一时间点的用户反馈、监控记录和日志对上。下面这几条命令，基本能回答“服务在不在、端口开没开、机器本身有没有问题”：
+
+```bash title="systemd、端口和资源检查"
 systemctl status your-service --no-pager
 journalctl -u your-service -n 100 --no-pager
 ss -lntp
@@ -29,9 +37,51 @@ df -h
 free -h
 ```
 
-## 2. 从下到上定位
+`your-service` 换成你的服务名，比如 `nginx`、`docker`。
 
-先检查磁盘、内存和系统服务状态，再检查应用日志、监听地址和本机 HTTP 请求，最后检查 Nginx、DNS 与 TLS。每通过一层，就缩小下一层的排查范围。
+## 从下往上，一层层排除
+
+顺序很重要：先看机器本身（磁盘、内存），再看服务进程和日志，然后是监听端口和本机请求，最后才轮到 Nginx、DNS、TLS 这些外层。每确认一层没问题，下一层的范围就小一圈。
+
+磁盘满了是最容易被忽略的原因之一，日志写不进去、数据库起不来，表现千奇百怪，`df -h` 一眼就能看出来。
+
+## 实际例子：改完配置，Nginx 起不来了
+
+场景是这样的：编辑了 Nginx 的站点配置，然后重启，网站打不开了。为了演示，我们在配置里故意删掉了一个分号。
+
+先确认现象，再看服务状态，再用 Nginx 自带的语法检查：
+
+<Screenshot
+  src="/images/linux-service-checklist/nginx-failed.webp"
+  alt="终端截图：curl 127.0.0.1 报无法连接服务器；systemctl status nginx 显示 Active: failed (Result: exit-code)，日志里有 [emerg] directive server_name is not terminated by ;；sudo nginx -t 指出问题在 /etc/nginx/sites-enabled/default:48，configuration file test failed"
+  width={836}
+  height={394}
+  caption="三条命令，从“连不上”一路定位到“哪个文件第几行”。这是在演示机上故意删掉一个分号后的真实输出。"
+/>
+
+一层层看：
+
+1. `curl` 连不上 80 端口，说明问题不在 DNS 或浏览器，本机就不通。
+2. `systemctl status nginx` 显示 `failed`，下面附带的日志里已经能看到 `[emerg]` 开头的错误：`server_name` 这条指令没有以分号结尾。
+3. `sudo nginx -t` 把问题指到了具体的文件和行号：`sites-enabled/default` 第 48 行。
+
+有个小细节：报错说第 48 行，但真正少分号的是第 46 行的 `server_name _`。Nginx 报的是它**发现**问题的位置，也就是读到下一个 `{` 才觉得不对劲。所以看到行号，记得往前看几行。
+
+找到原因以后，修复也按规矩来：先备份，只改这一处，改完先检查语法，再重启，最后验证。
+
+<Screenshot
+  src="/images/linux-service-checklist/nginx-fixed.webp"
+  alt="终端截图：sed 显示第 44 到 48 行，server_name _ 后缺少分号；cp 备份配置；sed 补上分号；nginx -t 显示 syntax is ok 和 test is successful；重启后 systemctl is-active 返回 active；curl -I 返回 HTTP/1.1 200 OK；ss -lntp 显示 nginx 监听 0.0.0.0:80、sshd 监听 0.0.0.0:22"
+  width={836}
+  height={566}
+  caption="修复过程：先看出问题的那几行，备份，改一处，nginx -t 通过后再重启，最后用 curl 和 ss 确认服务真的回来了。"
+/>
+
+注意顺序：`nginx -t` 通过之前，不要重启。语法错的时候硬重启，只会让一个还在跑的旧进程也停掉，事情变得更糟。
+
+最后两条是验证：`curl -I` 拿到 `200 OK`，`ss -lntp` 看到 nginx 在 80 端口上监听。到这里才算修好。
+
+更一般的本机验证，可以参考这几条：
 
 ```bash title="本机与反向代理验证"
 curl -i http://127.0.0.1:8080/healthz
@@ -39,6 +89,12 @@ sudo nginx -t
 sudo systemctl status nginx --no-pager
 ```
 
-## 3. 最小变更与复盘
+## 最小变更，然后复盘
 
-修复前备份配置，修改一次只改变一个假设。恢复服务后记录根因、影响范围、变更命令和预防措施。把高频检查固化为健康检查或发布前清单，比记忆命令更可靠。
+把上面的例子抽象一下，就是三条规矩：
+
+- **改之前先备份**。哪怕只是 `cp` 一份，回滚时能省很多事。
+- **一次只改一个假设**。同时改三处，好了也不知道是哪处起的作用，坏了更说不清。
+- **恢复以后写几行复盘**：根因是什么、影响了多久、执行了哪些命令、以后怎么预防。
+
+高频的检查项，最好固化成健康检查或者发布前的清单，比靠记忆可靠得多。比如这次的教训，就可以变成一条规矩：“改完 Nginx 配置，先 `nginx -t` 再 reload”。想在服务挂掉时第一时间收到通知，可以看 [Uptime Kuma 监控](/articles/uptime-kuma-monitoring/)。
