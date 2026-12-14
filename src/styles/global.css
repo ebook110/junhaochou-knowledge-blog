@@ -1097,6 +1097,48 @@ button.chip:hover {
   padding-block: 0.5rem;
 }
 
+/* Interactive tools embedded in an article body. */
+.prose-article .article-tool {
+  margin-block: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper-sunk);
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.prose-article .article-tool-title {
+  margin: 0 0 1rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Short numeric fields pair up on phones too, so the result stays near the inputs. */
+.prose-article .article-tool .tool-form {
+  align-items: end;
+}
+
+@media (max-width: 639px) {
+  .prose-article .article-tool .tool-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prose-article .article-tool .span-all {
+    grid-column: 1 / -1;
+  }
+}
+
+.prose-article .article-tool .result-grid,
+.prose-article .article-tool pre {
+  margin-block: 1.25rem 0;
+}
+
+.prose-article .article-tool-note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.75;
+}
+
 .heading-anchor {
   margin-right: 0.45rem;
   color: var(--accent);

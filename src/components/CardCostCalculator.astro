@@ -1,0 +1,66 @@
+---
+/** Article tool: add up every fee between topping up a card and the goods it pays for. */
+const fields = [
+  { key: "deposit", label: "充值金额", value: 500 },
+  { key: "openingFee", label: "开卡费", value: 10 },
+  { key: "topUpRate", label: "充值手续费（%）", value: 1 },
+  { key: "spendRate", label: "汇率差 + 跨境费（%）", value: 2 },
+  { key: "monthlyFee", label: "月费", value: 1 },
+  { key: "months", label: "用几个月", value: 6 },
+];
+---
+
+<!--feed-skip-->
+<section class="article-tool" aria-label="U 卡费用试算" data-card-cost data-pagefind-ignore>
+  <p class="article-tool-title">🧮 费用试算：充进去的钱，最后能买多少东西</p>
+  <div class="tool-form cols-3">
+    {
+      fields.map((field) => (
+        <label class="field">
+          {field.label}
+          <input type="number" min="0" step="any" value={field.value} data-cost={field.key} />
+        </label>
+      ))
+    }
+  </div>
+  <dl class="result-grid">
+    <div class="result-tile is-key"><dt>实际能消费</dt><dd data-cost-out="purchases">—</dd></div>
+    <div class="result-tile"><dt>费用合计</dt><dd data-cost-out="cost">—</dd></div>
+    <div class="result-tile"><dt>占充值金额</dt><dd data-cost-out="rate">—</dd></div>
+  </dl>
+  <p class="article-tool-note">
+    默认数字只是示例，不代表任何产品的收费，请换成你手上那张费用表里的数。按一次充值、全部用于消费估算，没算提现费和币价波动。不构成投资或支付建议。
+  </p>
+</section>
+<!--/feed-skip-->
+
+<script>
+  import { cardCost, formatNumber, formatPercent } from "../scripts/tools/math";
+
+  document.querySelectorAll<HTMLElement>("[data-card-cost]").forEach((root) => {
+    const read = (key: string) => {
+      const input = root.querySelector<HTMLInputElement>(`[data-cost="${key}"]`)!;
+      return input.value.trim() === "" || Number(input.value) < 0
+        ? Number.NaN
+        : Number(input.value);
+    };
+    const write = (key: string, text: string) => {
+      root.querySelector<HTMLElement>(`[data-cost-out="${key}"]`)!.textContent = text;
+    };
+    const update = () => {
+      const result = cardCost({
+        deposit: read("deposit"),
+        openingFee: read("openingFee"),
+        topUpRate: read("topUpRate"),
+        monthlyFee: read("monthlyFee"),
+        months: read("months"),
+        spendRate: read("spendRate"),
+      });
+      write("purchases", formatNumber(result.purchases));
+      write("cost", formatNumber(result.cost));
+      write("rate", formatPercent(result.rate));
+    };
+    root.addEventListener("input", update);
+    update();
+  });
+</script>

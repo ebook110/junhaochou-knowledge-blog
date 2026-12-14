@@ -45,7 +45,7 @@ export const usesGroups: UsesGroup[] = [
       { name: "Cloudflare", text: "CDN、HTTPS 与后台访问控制。" },
       {
         name: "Ubuntu VPS",
-        text: "按《从零部署一台安全的 Ubuntu VPS》做过加固。",
+        text: "网站就跑在一台 VPS 上；怎么给新机器打好安全基线，看这篇教程。",
         href: "/articles/vps-secure-ubuntu/",
       },
     ],

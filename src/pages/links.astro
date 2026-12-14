@@ -4,7 +4,7 @@ import { linkGroups } from "../data/links";
 import { site } from "../data/site";
 
 const total = linkGroups.reduce((sum, group) => sum + group.links.length, 0);
-const description = `${site.name}常逛的博客、社区、开源项目与文档站点，共 ${total} 个。`;
+const description = `${site.name}整理的博客、社区、开源项目与文档站点，共 ${total} 个。`;
 ---
 
 <BaseLayout title="友链" description={description}>
@@ -13,7 +13,7 @@ const description = `${site.name}常逛的博客、社区、开源项目与文�
       <p class="eyebrow">🔗 LINKS</p>
       <h1 class="page-title font-display">友情链接</h1>
       <p class="page-lead">
-        小屋主人常逛的宝藏站点。点击会在新标签页打开，本页不加载任何第三方图片或脚本。
+        值得收藏的宝藏站点。点击会在新标签页打开，本页不加载任何第三方图片或脚本。
       </p>
       <nav class="chip-row link-jump" aria-label="跳到分组">
         {

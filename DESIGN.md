@@ -67,6 +67,14 @@ Contrast was checked: accent on white 5.13:1, muted on white 5.93:1, dark accent
 - KaTeX styles are not global: `scripts/copy-katex.mjs` copies them to `public/vendor/katex/<version>/` (git-ignored) before dev and build, and an article links them only when its body contains math (`src/utils/math.ts`).
 - RSS (`/rss.xml`) carries full article HTML with absolute links; `/uses/` lists what the site is built with (groups in `src/data/uses.ts`, empty groups hidden).
 
+## Article tools
+
+Small interactive blocks live inside the article they explain: `UfwGenerator.astro` (VPS hardening) and `CardCostCalculator.astro` (U card fees). Calculation stays in pure functions in `src/scripts/tools/math.ts`; the block uses the `.article-tool` shell with the shared `.tool-form` / `.result-grid` / `.tool-output` styles, pairs short fields on phones, shows an error instead of stale output, and needs no network. Wrap the markup in `<!--feed-skip-->` … `<!--/feed-skip-->` so RSS leaves it out.
+
+## Content-Security-Policy
+
+`scripts/apply-csp.mjs` runs last in `npm run build` and writes a per-page policy with SHA-256 hashes for every inline script; `check-dist` recomputes it. Anything that edits built HTML must run before it. Inline styles remain allowed (Shiki, Mermaid, topic hues), inline event handlers do not. `/admin/` is excluded because Decap needs eval and GitHub.
+
 ## Motion
 
 Hero title pop (transform only, so it does not delay LCP), typewriter subtitle, twinkling stars, drifting clouds, smoke, bobbing bot, rising bits, card lift, emoji wobble, spinning radio disc. Under `prefers-reduced-motion` the effects switch defaults to off, sparkles are not created, the typewriter stays on its first phrase and the radio disc stops spinning.

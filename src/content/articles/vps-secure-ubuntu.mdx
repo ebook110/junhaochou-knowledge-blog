@@ -17,6 +17,7 @@ related: [docker-sub2api, uptime-kuma-monitoring]
 ---
 
 import Screenshot from "../../components/Screenshot.astro";
+import UfwGenerator from "../../components/UfwGenerator.astro";
 
 > **动手前先记住一条**：改 SSH 和防火墙的时候，始终保留一个已经登录的终端窗口，用**另一个**窗口去测试新设置。没验证成功之前别关原来那个连接，不然一条写错的规则就能把你自己锁在门外。
 
@@ -114,6 +115,10 @@ sudo ufw status numbered
   height={412}
   caption="在演示机上执行上面的命令。真实 VPS 通过 SSH 登录时，ufw enable 会先问一句 Proceed with operation (y|n)?，确认已放行 SSH 再输入 y；演示机不是通过 SSH 登录的，所以没有这一问。开了 IPv6 的机器还会多出几条带 (v6) 的规则。"
 />
+
+SSH 换过端口，或者还要开别的端口？在下面填一下，命令会按“先放行 SSH、再启用”的顺序排好：
+
+<UfwGenerator />
 
 最后看一眼 `ufw status numbered`：只有你想开的那几个端口，其他一律拒绝。
 

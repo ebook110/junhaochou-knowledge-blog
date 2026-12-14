@@ -289,3 +289,59 @@ export function averageCost(buys: readonly { price: number; amount: number }[]) 
     count: valid.length,
   };
 }
+
+// ---------------------------------------------------------------- article tools
+
+export interface UfwOptions {
+  sshPort: number;
+  web: boolean;
+  /** Free text such as "8443/tcp, 51820/udp"; a bare port means TCP. */
+  extra: string;
+}
+
+const isPort = (value: number) => Number.isInteger(value) && value >= 1 && value <= 65535;
+
+/** Builds the UFW commands in a safe order: SSH is always allowed before `ufw enable`. */
+export function ufwCommands({ sshPort, web, extra }: UfwOptions): string[] {
+  if (!isPort(sshPort)) throw new Error("SSH 端口应为 1–65535 的整数。");
+  const extraRules = extra
+    .split(/[\s,，、]+/u)
+    .filter(Boolean)
+    .map((item) => {
+      const match = item.toLowerCase().match(/^(\d{1,5})(?:\/(tcp|udp))?$/u);
+      if (!match || !isPort(Number(match[1])))
+        throw new Error(`看不懂“${item}”，请写成 8443/tcp 或 51820/udp。`);
+      return `${Number(match[1])}/${match[2] ?? "tcp"}`;
+    });
+  const ports = new Set([...(web ? ["80/tcp", "443/tcp"] : []), ...extraRules]);
+  ports.delete(`${sshPort}/tcp`);
+  return [
+    "sudo ufw default deny incoming",
+    "sudo ufw default allow outgoing",
+    sshPort === 22 ? "sudo ufw allow OpenSSH" : `sudo ufw allow ${sshPort}/tcp`,
+    ...[...ports].map((port) => `sudo ufw allow ${port}`),
+    "sudo ufw enable",
+    "sudo ufw status numbered",
+  ];
+}
+
+export interface CardCostInput {
+  /** Amount paid in, before any fee. */
+  deposit: number;
+  openingFee: number;
+  topUpRate: number;
+  monthlyFee: number;
+  months: number;
+  /** Exchange margin plus foreign-transaction fee, charged on top of each purchase. */
+  spendRate: number;
+}
+
+/** How much shopping one deposit really pays for once every fee has been taken. Rates in percent. */
+export function cardCost(input: CardCostInput) {
+  const fixed = input.openingFee + input.monthlyFee * input.months;
+  const topUp = (input.deposit * input.topUpRate) / 100;
+  const balance = Math.max(0, input.deposit - topUp - fixed);
+  const purchases = balance / (1 + input.spendRate / 100);
+  const cost = input.deposit - purchases;
+  return { purchases, cost, rate: input.deposit > 0 ? cost / input.deposit : Number.NaN };
+}

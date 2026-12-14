@@ -6,9 +6,10 @@ import { render } from "astro:content";
 import { getTopic, site } from "../data/site";
 import { articleHref, getPublishedArticles } from "../utils/articles";
 
-/** Feed readers need absolute URLs; scripts have no meaning outside the site. */
+/** Feed readers need absolute URLs; scripts and interactive tools do not work outside the site. */
 function forFeed(html: string) {
   return html
+    .replace(/<!--feed-skip-->[\s\S]*?<!--\/feed-skip-->/gu, "")
     .replace(/<script[\s\S]*?<\/script>/giu, "")
     .replace(/\s(href|src)="\/(?!\/)/gu, ` $1="${site.url}/`);
 }

@@ -1,0 +1,70 @@
+---
+/**
+ * Article tool: pick the ports you need and copy the UFW commands. The server-rendered
+ * default is a complete, correct rule set, so the block is still useful without JavaScript.
+ */
+import { ufwCommands } from "../scripts/tools/math";
+
+const initial = ufwCommands({ sshPort: 22, web: true, extra: "" }).join("\n");
+---
+
+<!--feed-skip-->
+<section class="article-tool" aria-label="UFW 规则生成器" data-ufw data-pagefind-ignore>
+  <p class="article-tool-title">🧱 UFW 规则生成器</p>
+  <div class="tool-form cols-2">
+    <label class="field">
+      SSH 端口
+      <input type="number" min="1" max="65535" step="1" value="22" data-ufw-ssh />
+    </label>
+    <label class="field">
+      其他端口（可选）
+      <input type="text" placeholder="8443/tcp, 51820/udp" autocomplete="off" data-ufw-extra />
+    </label>
+    <div class="check-row span-all">
+      <label class="check"><input type="checkbox" checked data-ufw-web /> 要跑网站（80、443）</label
+      >
+    </div>
+  </div>
+  <p class="tool-error" role="alert" data-ufw-error hidden></p>
+  <pre
+    class="tool-output"
+    tabindex="0"
+    aria-label="生成的命令"><code data-ufw-output>{initial}</code></pre>
+  <p class="article-tool-note">
+    只在你的浏览器里生成，不会连接任何服务器。改过 SSH 端口的话，先确认 sshd
+    真的在监听它，再启用防火墙。
+  </p>
+</section>
+<!--/feed-skip-->
+
+<script>
+  import { ufwCommands } from "../scripts/tools/math";
+
+  document.querySelectorAll<HTMLElement>("[data-ufw]").forEach((root) => {
+    const ssh = root.querySelector<HTMLInputElement>("[data-ufw-ssh]")!;
+    const extra = root.querySelector<HTMLInputElement>("[data-ufw-extra]")!;
+    const web = root.querySelector<HTMLInputElement>("[data-ufw-web]")!;
+    const output = root.querySelector<HTMLElement>("[data-ufw-output]")!;
+    const error = root.querySelector<HTMLElement>("[data-ufw-error]")!;
+    const update = () => {
+      let commands: string[] = [];
+      let message = "";
+      try {
+        commands = ufwCommands({
+          sshPort: ssh.value.trim() === "" ? Number.NaN : Number(ssh.value),
+          web: web.checked,
+          extra: extra.value,
+        });
+      } catch (reason) {
+        message = reason instanceof Error ? reason.message : String(reason);
+      }
+      // Never leave stale commands beside an error: they would no longer match the form.
+      output.textContent = commands.join("\n");
+      output.parentElement!.hidden = message !== "";
+      error.textContent = message;
+      error.hidden = message === "";
+    };
+    root.addEventListener("input", update);
+    update();
+  });
+</script>

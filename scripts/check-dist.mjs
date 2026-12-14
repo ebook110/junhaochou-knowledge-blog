@@ -2,6 +2,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { policyFor } from "./apply-csp.mjs";
 
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
 const failures = [];
@@ -84,6 +85,14 @@ for (const file of htmlFiles) {
   if (content.includes("data-pagefind-body")) pagefindBodies += 1;
   if (identityPattern.test(content)) fail(file, "page exposes the owner's identity");
   if (!isAdmin) {
+    // Recompute the policy from the shipped HTML: a stale hash would block that page's scripts.
+    const policy = content.match(
+      /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/u,
+    )?.[1];
+    if (!policy) fail(file, "missing Content-Security-Policy");
+    else if (policy !== policyFor(content)) fail(file, "Content-Security-Policy does not match");
+    if (/<[a-z][^>]*\son[a-z]+=["']/iu.test(content))
+      fail(file, "inline event handler would be blocked by the Content-Security-Policy");
     // Every share image must be a generated card that ships in this build.
     const shareImage = content.match(
       /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/iu,
