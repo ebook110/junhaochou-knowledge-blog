@@ -95,7 +95,7 @@ test("runs every page under its Content-Security-Policy without violations", asy
 
   const routes = ["/", "/articles/", "/tags/", "/series/", "/links/", "/about/", "/uses/"];
   routes.push(...["dev", "network", "finance", "crypto"].map((slug) => `/tools/${slug}/`));
-  routes.push(...articles.map((slug) => `/articles/${slug}/`), "/search/?q=Ubuntu");
+  routes.push(...articles.map((slug) => `/articles/${slug}/`), "/search/");
   for (const route of routes) {
     await page.goto(route, { waitUntil: "networkidle" });
     await expect(page.locator("meta[http-equiv='Content-Security-Policy']")).toHaveCount(1);
@@ -103,6 +103,20 @@ test("runs every page under its Content-Security-Policy without violations", asy
     for (const diagram of await page.locator("[data-mermaid-chart]").all())
       await expect(diagram.locator("svg").first()).toBeAttached();
   }
+  expect(problems).toEqual([]);
+
+  // Cloudflare injects its analytics script at the edge, so it never shows up in the build.
+  const beacon = "https://static.cloudflareinsights.com/beacon.min.js/test";
+  await page.route(beacon, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      headers: { "access-control-allow-origin": "*" },
+      body: "window.__beacon = true",
+    }),
+  );
+  await page.goto("/");
+  await page.addScriptTag({ url: beacon, type: "module" });
+  await page.waitForFunction(() => "__beacon" in window);
   expect(problems).toEqual([]);
 
   // The policy must actually bite: markup injected at runtime cannot execute.

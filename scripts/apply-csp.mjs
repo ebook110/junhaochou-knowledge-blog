@@ -12,6 +12,13 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+// Cloudflare Web Analytics is switched on in the dashboard, so the edge injects this script into
+// pages sent to real browsers. It is never in dist/ and plain curl does not show it either.
+const analytics = {
+  script: "https://static.cloudflareinsights.com",
+  report: "https://cloudflareinsights.com",
+};
+
 const charset = /<meta\s+charset=["']?utf-8["']?\s*\/?>/iu;
 
 /** Inline JavaScript bodies and external script origins, as the browser will see them. */
@@ -33,19 +40,17 @@ export const scriptHash = (body) =>
 
 export function policyFor(html) {
   const { inline, origins } = pageScripts(html);
-  // Only optional analytics load from another origin; the beacon reports to its own host.
-  const reporting = origins.map((origin) =>
-    origin === "https://static.cloudflareinsights.com" ? "https://cloudflareinsights.com" : origin,
-  );
+  // Any other external script (the optional Umami setup) reports back to its own origin.
+  const others = origins.filter((origin) => origin !== analytics.script);
   const hashes = [...new Set(inline.map(scriptHash))].sort();
   return [
     "default-src 'self'",
     // Pagefind compiles its search index reader from WebAssembly.
-    ["script-src 'self' 'wasm-unsafe-eval'", ...hashes, ...origins].join(" "),
+    ["script-src 'self' 'wasm-unsafe-eval'", ...hashes, analytics.script, ...others].join(" "),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    ["connect-src 'self'", ...reporting].join(" "),
+    ["connect-src 'self'", analytics.report, ...others].join(" "),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

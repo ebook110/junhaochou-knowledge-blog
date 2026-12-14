@@ -73,7 +73,7 @@ Small interactive blocks live inside the article they explain: `UfwGenerator.ast
 
 ## Content-Security-Policy
 
-`scripts/apply-csp.mjs` runs last in `npm run build` and writes a per-page policy with SHA-256 hashes for every inline script; `check-dist` recomputes it. Anything that edits built HTML must run before it. Inline styles remain allowed (Shiki, Mermaid, topic hues), inline event handlers do not. `/admin/` is excluded because Decap needs eval and GitHub.
+`scripts/apply-csp.mjs` runs last in `npm run build` and writes a per-page policy with SHA-256 hashes for every inline script; `check-dist` recomputes it. Anything that edits built HTML must run before it. Cloudflare Web Analytics is allowed explicitly because the edge injects its script after deployment. Inline styles remain allowed (Shiki, Mermaid, topic hues), inline event handlers do not. `/admin/` is excluded because Decap needs eval and GitHub.
 
 ## Motion
 
